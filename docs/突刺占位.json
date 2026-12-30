@@ -1,0 +1,66 @@
+{
+  "patch": "19.1C",
+  "seeds": 16,
+  "openings": [
+    {
+      "id": "sweep-open",
+      "video": "synthetic-sweep-open",
+      "lobby": 1,
+      "round": "4-1",
+      "frame": 0,
+      "split": "development",
+      "left": [
+        [66, 2, 3]
+      ],
+      "right": [
+        [35, 2, 3]
+      ],
+      "gear": [],
+      "review": "双方 A4。对照首次施法和第三次施法。",
+      "limitations": [
+        "合成站位，仅核对上游模型，未用手游实战录像校验。"
+      ]
+    },
+    {
+      "id": "sweep-one-blocker",
+      "video": "synthetic-sweep-one-blocker",
+      "lobby": 2,
+      "round": "4-1",
+      "frame": 0,
+      "split": "development",
+      "left": [
+        [66, 2, 3]
+      ],
+      "right": [
+        [35, 2, 3],
+        [49, 2, 4]
+      ],
+      "gear": [],
+      "review": "对方 A5 额外上场一名棋子，占住 23 格。",
+      "limitations": [
+        "合成站位，仅核对上游模型，未用手游实战录像校验。"
+      ]
+    },
+    {
+      "id": "sweep-two-blockers",
+      "video": "synthetic-sweep-two-blockers",
+      "lobby": 3,
+      "round": "4-1",
+      "frame": 0,
+      "split": "development",
+      "left": [
+        [66, 2, 3],
+        [49, 2, 4]
+      ],
+      "right": [
+        [35, 2, 3],
+        [49, 2, 4]
+      ],
+      "gear": [],
+      "review": "双方 A5 各额外上场一名棋子，占住 23、32 格。",
+      "limitations": [
+        "合成站位，仅核对上游模型，未用手游实战录像校验。"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-use crate::rules::{counts, Piece, Role::*, Stats, RECIPES, RULES};
+// Modified by jcc-s19-sim: select the appropriate panel and attack base per unit.
+use crate::rules::{counts, Piece, Role::*, Stats, RECIPES};
 use crate::study::{overtime, Deployment, Gear, Model, SideInputs, Study};
 use serde::Serialize;
 
@@ -19,6 +20,7 @@ pub struct Frame(
 
 #[derive(Default, Clone)]
 pub struct Unit {
+    pub ruleset: crate::profile::Ruleset,
     pub study: Option<Box<Study>>,
     pub key: usize,
     pub tier: usize,
@@ -52,6 +54,8 @@ pub struct Unit {
     pub encore: i32,
     pub target: Option<usize>,
     pub dealt: i32,
+    /// Count absorbed damage separately so it cannot feed damage-driven game logic.
+    pub dealt_to_shields: i32,
     pub absorbed: i32,
     pub action: &'static str,
     pub tie: u64,
@@ -98,7 +102,7 @@ impl Unit {
         if self.hero {
             crate::study::heroes::sheet(self.key)
         } else if self.key < 94 {
-            &RULES.units[self.key]
+            &self.ruleset.units()[self.key]
         } else {
             crate::combat::entities::stats(self.key)
         }
@@ -319,6 +323,7 @@ pub fn deploy(
 ) -> Vec<Unit> {
     let squad = inputs.choices.small_squad(team, &inputs);
     let SideInputs {
+        ruleset,
         model,
         choices,
         gear,
@@ -367,7 +372,7 @@ pub fn deploy(
             let s = if hero {
                 crate::study::heroes::sheet(k)
             } else {
-                &RULES.units[k]
+                &ruleset.units()[k]
             };
             let groups = heroes.groups(index, k, items, model) | choices.feature.bits(k);
             let member = |g: usize| groups & (1u32 << g) != 0;
@@ -383,7 +388,7 @@ pub fn deploy(
             } else if four_star {
                 crate::study::calibrated::FOUR_AD[k]
             } else if model == Model::Calibrated {
-                crate::study::calibrated::attack(k, tier, s.ad[tier])
+                ruleset.base_ad(k, tier, s.ad[tier])
             } else {
                 s.ad[tier]
             };
@@ -509,6 +514,7 @@ pub fn deploy(
                 s.cap
             };
             let mut u = Unit {
+                ruleset,
                 key: k,
                 hero,
                 tier,

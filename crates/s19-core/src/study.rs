@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: pass local tuning into each simulation.
 //! Optional numerical hypotheses used by the opening-study runner.
 //! Legacy modes follow the Python reference. The calibrated profile adds
 //! separately documented numerical corrections. Training uses client-v4.
@@ -272,6 +273,7 @@ impl InstrumentCoverage {
 
 #[derive(Clone, Copy, Default)]
 pub struct StudyInputs<'a> {
+    pub tuning: crate::profile::Tuning,
     pub gear_events: &'a [GearEvent],
     pub gear: [&'a [Vec<Gear>]; 2],
     pub augments: [&'a [Augment]; 2],

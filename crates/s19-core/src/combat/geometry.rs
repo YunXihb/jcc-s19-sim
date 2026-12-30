@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: parameterize only the through-line width, keeping hex distance unchanged.
 //! Spatial and repeated spell impacts for the calibrated model. Deductions
 //! about lane width, travel and simultaneous ties are kept local to this model.
 use super::{hits::Allocation, *};
@@ -27,13 +28,16 @@ pub(super) fn in_fan(origin: usize, cell: usize) -> bool {
         .any(|&(a, b)| (a * dy - b * dx).pow(2) <= (a * a + b * b) * 1_000_000)
 }
 
-fn project(start: usize, end: usize, cell: usize) -> Option<i32> {
+fn project(start: usize, end: usize, cell: usize, width: u16) -> Option<i32> {
     let (x, y) = center(start);
     let (u, v) = center(end);
     let (a, b) = center(cell);
     let (dx, dy, cx, cy) = (u - x, v - y, a - x, b - y);
     let parallel = dx * cx + 3 * dy * cy;
-    (parallel > 0 && 3 * (dx * cy - dy * cx).pow(2) <= dx * dx + 3 * dy * dy).then_some(parallel)
+    // Squared perpendicular distance. Keep the original integer boundary at 1000.
+    let cross = i64::from(dx * cy - dy * cx);
+    let len = i64::from(dx * dx + 3 * dy * dy);
+    (parallel > 0 && 3_000_000 * cross.pow(2) <= len * i64::from(width).pow(2)).then_some(parallel)
 }
 
 impl Fight {
@@ -43,7 +47,13 @@ impl Fight {
         let mut line = foes
             .iter()
             .filter_map(|&k| {
-                project(start, end, self.units[k].cell).map(|d| (d, self.units[k].tie, k))
+                project(
+                    start,
+                    end,
+                    self.units[k].cell,
+                    self.tuning.through_width_permille,
+                )
+                .map(|d| (d, self.units[k].tie, k))
             })
             .collect::<Vec<_>>();
         line.sort_unstable();

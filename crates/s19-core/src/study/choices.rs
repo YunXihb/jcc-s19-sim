@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: propagate the active stat sheet.
 //! Recorded choices for the offline study. A badge alone says nothing
 //! about which holder, mix or shop purchases were actually selected.
 use super::{lineup::Band, Gear, Model};
@@ -381,6 +382,7 @@ impl OpeningChoices {
 }
 
 pub(crate) struct SideInputs<'a> {
+    pub ruleset: crate::profile::Ruleset,
     pub model: super::Model,
     pub choices: OpeningChoices,
     pub gear: &'a [Vec<Gear>],

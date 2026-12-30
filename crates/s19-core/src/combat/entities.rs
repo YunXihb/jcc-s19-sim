@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: preserve ruleset when constructing auxiliary actors.
 //! Battle-only actors have stable indices after the two deployed teams.
 //! Reserve birth slots before the first frame, so later deaths never reindex
 //! pending hits, original board positions, masks or observer records.
@@ -124,11 +125,12 @@ impl Fight {
         let serial = self.summons.len();
         let slot = 56 + serial;
         let s = if key == 91 {
-            &crate::rules::RULES.units[key]
+            &self.tuning.ruleset.units()[key]
         } else {
             stats(key)
         };
         let actor = Unit {
+            ruleset: self.tuning.ruleset,
             key,
             cell: if side == 0 { 28 } else { 27 },
             max: hp,

@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! Opening jumps are resolved from the deployment snapshot. The destination
 //! is reserved before ordinary movement. Frame zero remains the actual board.
 use super::*;
@@ -57,7 +58,7 @@ impl Fight {
             self.units[i].target = Some(j);
             if let Some(p) = dest {
                 *occupied = (*occupied & !(1 << from)) | (1 << p);
-                self.units[i].cell = p;
+                self.relocate(i, p, super::MovementKind::OpeningJump, Some(j));
             }
         }
     }

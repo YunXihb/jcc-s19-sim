@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! Local estimates for the approach to the first attack. Every claim references
 //! the same occupied board. Only an accepted allied move can open a new lane.
 //! Keep the seeded lottery for equally plausible opposing arrivals.
@@ -245,7 +246,7 @@ impl Fight {
             if opening {
                 self.last_cell[i] = self.units[i].cell as u8;
             }
-            self.units[i].cell = p;
+            self.relocate(i, p, super::MovementKind::Walk, self.units[i].target);
             self.units[i].action = "move";
         }
     }

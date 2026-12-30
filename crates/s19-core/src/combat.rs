@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: add movement records, per-battle parameters and a public single-pass review.
 //! Deterministic client combat. The headless path allocates no frame history.
 pub use crate::study::lineup::Band;
 pub use crate::study::StatuePanel;
@@ -47,6 +48,8 @@ mod infection;
 #[cfg(test)]
 mod invariants;
 mod legends;
+mod movement;
+pub use movement::{Movement, MovementKind};
 mod paint;
 #[cfg(test)]
 mod pattern_tests;
@@ -80,6 +83,9 @@ pub enum Trigger {
 /// Kept separate from replay frames so a changed target in flight is visible.
 #[derive(Default, Debug)]
 pub struct Ledger {
+    pub movements: Vec<Movement>,
+    /// Actual stun extensions after resistance, immunity and existing control.
+    pub stuns: Vec<Stun>,
     pub attacks: Vec<(i32, usize, usize)>,
     /// A utility cast has no primary target and uses -1.
     pub casts: Vec<(i32, usize, i32)>,
@@ -88,6 +94,13 @@ pub struct Ledger {
     pub damage: Option<Vec<DamageRecord>>,
     /// Exact health caps per tick, including transformations and summons.
     pub maxima: Option<Vec<Vec<i32>>>,
+}
+#[derive(Serialize, Debug, Clone, Copy)]
+pub struct Stun {
+    pub tick: i32,
+    pub source: usize,
+    pub target: usize,
+    pub until_tick: i32,
 }
 #[derive(Serialize, Debug, Clone, Copy)]
 pub struct Contact {
@@ -132,6 +145,7 @@ pub struct ResultData {
     pub ticks: i32,
     pub frames: Vec<Vec<Frame>>,
     pub summary: Vec<(i32, i32)>,
+    pub shield_damage: Vec<i32>,
     pub contributions: Vec<(i32, u32)>,
     pub draw_loss: i32,
 }
@@ -146,7 +160,7 @@ pub struct Battle<'a> {
     pub scale: i32,
     pub loss: i32,
 }
-pub(crate) const LIMIT: i32 = 180;
+pub const LIMIT: i32 = 180;
 /// Capacity is recycled within a single battle only. No actor, target
 /// or draw is cached between ticks.
 #[derive(Default)]
@@ -157,6 +171,7 @@ struct TickBuffers {
 }
 
 struct Fight {
+    tuning: crate::profile::Tuning,
     model: Model,
     gear_events: Vec<GearEvent>,
     stage: usize,
@@ -222,23 +237,26 @@ impl Battle<'_> {
         let (run, ledger) = self.simulate(rng, true, model, inputs, Some(Ledger::default()));
         (run, ledger.unwrap())
     }
-    pub(crate) fn review(
+    /// Always capture damage attribution. Only collect per-tick states for replays.
+    pub fn review(
         &self,
         rng: &mut Random,
         model: Model,
         inputs: StudyInputs<'_>,
-    ) -> (ResultData, Option<Ledger>) {
-        self.simulate(
+        capture_frames: bool,
+    ) -> (ResultData, Ledger) {
+        let (result, log) = self.simulate(
             rng,
-            true,
+            capture_frames,
             model,
             inputs,
             Some(Ledger {
                 damage: Some(vec![]),
-                maxima: Some(vec![]),
+                maxima: capture_frames.then(Vec::new),
                 ..Default::default()
             }),
-        )
+        );
+        (result, log.expect("review requested a ledger"))
     }
     /// Inspect the exact damage path without storing board frames.
     pub fn explain_damage(
@@ -318,6 +336,7 @@ impl Battle<'_> {
                 frames,
                 draw_loss: if signed == 0 { self.loss } else { 0 },
                 summary: f.units.iter().map(|u| (u.hp, u.dealt)).collect(),
+                shield_damage: f.units.iter().map(|u| u.dealt_to_shields).collect(),
                 contributions: f
                     .units
                     .iter()
@@ -338,6 +357,7 @@ impl Fight {
         ledger: Option<Ledger>,
     ) -> Self {
         let StudyInputs {
+            tuning,
             gear_events,
             gear,
             augments,
@@ -347,6 +367,7 @@ impl Fight {
             choices,
         } = inputs;
         let side = |s: usize| SideInputs {
+            ruleset: tuning.ruleset,
             model,
             choices: choices[s],
             gear: gear[s],
@@ -463,6 +484,7 @@ impl Fight {
             Default::default()
         };
         let mut result = Self {
+            tuning,
             buffs: if model == Model::Calibrated {
                 std::array::from_fn(|i| augments::Effects::new(augments[i], history[i]))
             } else {

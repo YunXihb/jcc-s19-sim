@@ -1,0 +1,14 @@
+{
+  "profile": "jcc-19.4",
+  "seed": 0,
+  "round": "4-1",
+  "star": 2,
+  "board": [
+    {"hero":"盖伦","at":"A3"},
+    {"hero":"阿狸","at":"D6","items":["珠光护手"]}
+  ],
+  "opponent": [
+    {"hero":3552,"at":"A5"},
+    {"hero":"烬","at":"D7","items":[2001]}
+  ]
+}

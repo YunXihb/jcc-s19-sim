@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! Item effects with cross-unit dependencies. Extra damage is attributed to
 //! the item and cannot enter the first-wave spell or basic attack samples.
 use super::*;
@@ -122,7 +123,7 @@ impl Fight {
                     )
                 });
             if let Some(p) = vacant {
-                self.units[j].cell = p;
+                self.relocate(j, p, super::MovementKind::Pull, Some(i));
                 self.units[i].target = Some(j);
                 self.units[i].artifact_mut().unwrap().pulled = Some(j);
             }

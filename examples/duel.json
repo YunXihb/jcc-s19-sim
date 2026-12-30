@@ -1,0 +1,7 @@
+{
+  "profile": "jcc-19.4",
+  "seed": 0,
+  "star": 2,
+  "board": [{"hero":"亚索","at":"A4"}],
+  "opponent": [{"hero":"布隆","at":"A4"}]
+}

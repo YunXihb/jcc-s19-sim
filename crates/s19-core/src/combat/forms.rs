@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! Optional form and mark accounting. Contact order, jump destinations, and
 //! the flower pattern are testable choices, not frame observations.
 use super::{
@@ -160,7 +161,7 @@ impl Fight {
     }
     pub(super) fn land(&mut self, i: usize, j: usize) {
         if let Some(p) = self.landing(i, j) {
-            self.units[i].cell = p;
+            self.relocate(i, p, super::MovementKind::Land, Some(j));
             self.units[i].target = Some(j);
         }
     }
@@ -182,6 +183,6 @@ impl Fight {
                     if self.side(i) == 0 { p } else { 55 - p },
                 )
             });
-        self.units[i].cell = best.unwrap_or(from);
+        self.relocate(i, best.unwrap_or(from), super::MovementKind::Return, None);
     }
 }

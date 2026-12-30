@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! Secondary state belongs to the original holder or struck unit. Ground
 //! zones remember the contact hex even if their owner subsequently moves.
 use super::{
@@ -180,7 +181,7 @@ impl Fight {
                 )
             })
         {
-            self.units[i].cell = cell;
+            self.relocate(i, cell, super::MovementKind::Cross, Some(j));
         }
     }
     pub(super) fn siphon(&mut self, h: Hit) {

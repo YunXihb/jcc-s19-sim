@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use the same attack base for deployment and skill scaling.
 //! Opt-in numerical review of the supplied 19.1C model. See docs/calibration-19.1c.md.
 //! Timings are quarter seconds. Formulas without isolated recordings stay hypotheses.
 /// Before mitigation keep fractional AD / AP scaling and copies of the same
@@ -94,7 +95,8 @@ impl crate::unit::Unit {
         } else if self.four_star {
             FOUR_AD[self.key]
         } else {
-            attack(self.key, self.tier, self.stats().ad[self.tier])
+            self.ruleset
+                .base_ad(self.key, self.tier, self.stats().ad[self.tier])
         };
         let physical =
             i64::from(self.ranked(ad)) * i64::from(self.attack) * i64::from(self.ad_x2()) * 50

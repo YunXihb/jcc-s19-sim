@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record movement at the point of resolution.
 //! The first projectile, follow-ups and a reduced Encore projectile are
 //! separate contacts. Distinct arrivals matter for shields and mana caps.
 use super::{
@@ -31,7 +32,7 @@ impl Fight {
                 )
             });
         if let Some(to) = pick {
-            self.units[i].cell = to;
+            self.relocate(i, to, super::MovementKind::Strafe, Some(j));
         }
     }
     pub(super) fn volley(&mut self, i: usize, j: usize, power: i32, critical: bool) {
@@ -109,9 +110,7 @@ impl Fight {
                     normal(p),
                 )
             });
-        if let Some(p) = pick {
-            self.units[i].cell = p;
-        }
+        self.relocate(i, pick.unwrap_or(from), super::MovementKind::Sweep, Some(j));
     }
     pub(super) fn dive(&mut self, i: usize, j: usize, power: i32, critical: bool) {
         self.units[i]
@@ -160,7 +159,7 @@ impl Fight {
                 )
             })
         {
-            self.units[i].cell = cell;
+            self.relocate(i, cell, super::MovementKind::Dive, Some(j));
             self.units[i].target = Some(j);
         }
         foes.into_iter()

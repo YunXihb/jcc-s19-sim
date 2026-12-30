@@ -1,5 +1,7 @@
+// Modified by jcc-s19-sim: omit the planning-only helper outside tests.
 //! Optional 19.1C prismatic objectives. Opening conditions, progress from a
 //! real match, and rewards affecting the next board are three distinct steps.
+#[cfg(test)]
 use crate::{
     combat::{Gear, Model},
     rules::Piece,
@@ -65,6 +67,7 @@ impl Tours {
         };
         self.active[group] = true;
     }
+    #[cfg(test)]
     pub(crate) fn open(
         &mut self,
         team: &[Piece],

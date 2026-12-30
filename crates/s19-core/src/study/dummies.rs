@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: drop the unused neutral encounter constructor.
 //! A dummy has a deployment cell and a panel of its own. The supplied HP
 //! excludes equipment. Item ids are from the same one-based inventory.
 use super::{Gear, OpeningChoices};
@@ -37,17 +38,6 @@ pub struct Dummy {
     pub items: Vec<u16>,
 }
 impl Dummy {
-    // Reserved for neutral encounters. Deliberately not a valid augment id.
-    pub(crate) fn scuttle(cell: i32, health: i32, armor: i32, resist: i32) -> Self {
-        Self {
-            source: u16::MAX,
-            cell,
-            health,
-            armor,
-            resist,
-            items: vec![],
-        }
-    }
     pub(crate) fn gear(&self) -> Vec<Gear> {
         match self.source {
             184 => vec![Gear::Belt; 3],

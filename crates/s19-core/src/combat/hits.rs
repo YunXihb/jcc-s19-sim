@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record actual stun extensions and damage to shields.
 use super::{heroes::Technique, *};
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -722,6 +723,7 @@ impl Fight {
         }
         let blocked = v.shield.min(damage);
         v.absorbed += blocked;
+        u.dealt_to_shields += blocked;
         v.shield -= blocked;
         if let Some(s) = &mut v.study {
             s.reserved = s.reserved.min(v.shield);
@@ -848,7 +850,18 @@ impl Fight {
                     });
                 }
             }
-            v.stun = v.stun.max(t + round(h.stun * v.sustain).max(1))
+            let until_tick = t + round(h.stun * v.sustain).max(1);
+            if until_tick > v.stun {
+                v.stun = until_tick;
+                if let Some(log) = self.ledger.as_mut() {
+                    log.stuns.push(Stun {
+                        tick: t,
+                        source: i,
+                        target: j,
+                        until_tick,
+                    });
+                }
+            }
         }
         if let Some(log) = &mut self.ledger {
             let contact = Contact {

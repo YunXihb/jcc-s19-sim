@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: apply violin and fourth-shot ratios from the selected table.
 use super::hits::Allocation;
 use super::*;
 use crate::study::calibrated::Amount;
@@ -127,7 +128,8 @@ impl Fight {
                 let ad = ad_x2 + 2 * (u.bonus_speed_pct(t) * 4 / 5);
                 u.mana = 4 - count;
                 raw = u.attack * ad / 200;
-                violin_damage = [25, 38, 124][z] * ad / 200;
+                let (violin, fourth_ad, fourth_ap) = u.ruleset.jhin(z);
+                violin_damage = violin * ad / 200;
                 voices = if u.attacks >= 13 {
                     ((u.attacks - 13) / 4) * 3 + count.min(3)
                 } else {
@@ -135,7 +137,7 @@ impl Fight {
                 };
                 if count == 4 {
                     u.action = "empowered";
-                    raw += ([80, 120, 744][z] * ad + 2 * [14, 21, 104][z] * p) / 200;
+                    raw += (fourth_ad * ad + 2 * fourth_ap * p) / 200;
                 }
             }
             55 => {
