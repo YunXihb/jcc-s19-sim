@@ -17,22 +17,15 @@ import sys
 import tempfile
 from typing import Any
 
+if __package__:
+    from .damage_ledger import SOURCES as DURABILITY_KEYS, audit, check_packet
+else:
+    from damage_ledger import SOURCES as DURABILITY_KEYS, audit, check_packet
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BINARY = ROOT / "target" / "release" / "jcc-s19-sim"
 DEFAULT_FIXTURE = ROOT / "tests" / "fixtures" / "damage.json"
 
-DURABILITY_KEYS = (
-    "trait_bonus",
-    "role",
-    "heartsteel",
-    "steadfast",
-    "visage",
-    "bramble",
-    "ability",
-    "artifact",
-    "ensemble",
-    "augment",
-)
 VALID_SCHOOLS = ("physical", "magic", "true")
 VALID_TRIGGERS = ("attack", "cast", "effect")
 
@@ -146,7 +139,7 @@ def _divergence(
     *,
     seed: int | None,
     profile: str | None,
-    tick: int,
+    tick: int | None,
     hit_index: int | None,
     source: int | None,
     target: int | None,
@@ -173,6 +166,51 @@ def _divergence(
 
 def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[str, Any]:
     """Audit one replay report JSON and return structured verification output."""
+    if type(max_divergences) is not int or max_divergences < 0:
+        raise ValueError("max_divergences 必须为非负整数")
+    # Check the unmodified export before the diagnostic path converts numbers.
+    # Missing or malformed data can never be rescued by a lossy int() conversion.
+    proof = audit(report)
+    first = proof["first_difference"]
+    if first is None:
+        return _diagnostics(report, max_divergences)
+
+    # Keep the detailed Chinese explanations for arithmetic failures. A malformed
+    # record later in the file must not obscure the first broken packet.
+    if proof["status"] == "failed" and "tick" in first:
+        try:
+            detail = _diagnostics(report, max_divergences)
+        except (KeyError, ValueError, TypeError, IndexError, AttributeError, ArithmeticError):
+            detail = None
+        if detail and not detail["ok"]:
+            first_hit = detail["first_divergence"]["hit_index"]
+            same_field = "field" not in first or first["field"] == detail["first_divergence"]["field"]
+            if same_field and first_hit == first.get("packet"):
+                return detail
+
+    record = report if isinstance(report, dict) else {}
+    replay = record.get("replay")
+    hits = replay.get("hits") if isinstance(replay, dict) else None
+    scores = record.get("scores")
+    issue = _divergence(
+        seed=proof["seed"], profile=proof["profile"], tick=first.get("tick"),
+        hit_index=first.get("packet"), source=first.get("source"),
+        target=first.get("target", first.get("actor")), check=proof["status"],
+        field=first.get("field", "replay"), expected="完整且自洽的逐帧战报", actual=None, detail=first["reason"],
+    )
+    return {
+        "ok": False, "status": proof["status"], "seed": proof["seed"], "profile": proof["profile"],
+        "outcome": record.get("outcome"), "duration_ms": record.get("duration_ms"),
+        "hits_total": len(hits) if isinstance(hits, list) else 0,
+        "verified_hits": proof["checked_packets"], "verifiable_checks": 0,
+        "frames_checked": 0, "actors": len(scores) if isinstance(scores, list) else 0,
+        "feature_coverage": {}, "unverifiable_count": 0, "unverifiable": [],
+        "divergence_count": 1, "first_divergence": issue,
+        "divergences": [issue] if max_divergences else [],
+    }
+
+
+def _diagnostics(report: dict[str, Any], max_divergences: int) -> dict[str, Any]:
     replay = report.get("replay")
     if not isinstance(replay, dict):
         raise ValueError("报告缺少 replay 字段，请使用 jcc-s19-sim replay 导出含逐笔命中的报告")
@@ -200,7 +238,14 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
     verifiable_checks = 0
     verified_hits = 0
 
+    divergence_count = 0
+    first_divergence = None
+
     def record(div: dict[str, Any]) -> None:
+        nonlocal divergence_count, first_divergence
+        divergence_count += 1
+        if first_divergence is None:
+            first_divergence = div
         if len(divergences) < max_divergences:
             divergences.append(div)
 
@@ -237,9 +282,10 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
     transferred_matched = 0
     transferred_unmatched = 0
 
+    previous_tick = 0
     for idx, raw_hit in enumerate(hits):
         dep = extract_hit_dependencies(raw_hit)
-        hit_failed_before = len(divergences)
+        hit_failed_before = divergence_count
         tick = dep["tick"]
         launched = dep["launched"]
         src = dep["source"]
@@ -313,6 +359,13 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
                     expected=f"0..{num_actors - 1} 且不等于 target({dst})", actual=orig,
                     detail="转移原目标索引非法或与现目标相同",
                 ))
+        if tick < previous_tick:
+            record(_divergence(
+                seed=seed, profile=profile, tick=tick, hit_index=idx, source=src, target=dst,
+                check="timing", field="tick", expected=f">= {previous_tick}", actual=tick,
+                detail="命中记录未按时间顺序排列",
+            ))
+        previous_tick = tick
         if not (0 <= launched <= tick <= last_tick):
             record(_divergence(
                 seed=seed, profile=profile, tick=tick, hit_index=idx, source=src, target=dst,
@@ -489,7 +542,7 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
             taken_shield[dst] += dep["absorbed"]
             tick_taken_shield.setdefault(tick, [0] * num_actors)[dst] += dep["absorbed"]
 
-        if len(divergences) == hit_failed_before:
+        if divergence_count == hit_failed_before:
             verified_hits += 1
 
     # Check 9: actor-level score reconciliation.
@@ -698,7 +751,8 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
         })
 
     return {
-        "ok": len(divergences) == 0,
+        "ok": divergence_count == 0,
+        "status": "failed" if divergence_count else "passed",
         "seed": seed,
         "profile": profile,
         "outcome": report.get("outcome"),
@@ -711,8 +765,8 @@ def audit_report(report: dict[str, Any], *, max_divergences: int = 50) -> dict[s
         "feature_coverage": dict(sorted(feature_counts.items())),
         "unverifiable_count": len(unverifiable),
         "unverifiable": unverifiable,
-        "divergence_count": len(divergences),
-        "first_divergence": divergences[0] if divergences else None,
+        "divergence_count": divergence_count,
+        "first_divergence": first_divergence,
         "divergences": divergences,
     }
 
@@ -796,7 +850,8 @@ def audit_suite(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="独立核算 jcc-s19-sim 伤害账本并定位首个分歧")
-    group = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("reports", nargs="*", help="按文件逐行核账，- 表示标准输入")
+    group = parser.add_mutually_exclusive_group()
     group.add_argument("--replay", help="已导出的 replay JSON 文件路径，'-' 表示标准输入")
     group.add_argument("--request", help="输入请求 JSON 文件路径，调用 jcc-s19-sim replay 后复核")
     group.add_argument("--suite", action="store_true", help="运行双规则全场复核套件（含夹具与示例）")
@@ -805,6 +860,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY, help="jcc-s19-sim 可执行文件路径")
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE, help="夹具文件路径")
     args = parser.parse_args(argv)
+
+    if bool(args.reports) == bool(args.replay or args.request or args.suite):
+        parser.error("请选择文件列表、--replay、--request 或 --suite 中的一种")
+    if args.reports:
+        code = 0
+        for path in args.reports:
+            try:
+                data = json.load(sys.stdin) if path == "-" else json.loads(Path(path).read_bytes())
+                result = audit(data)
+            except (OSError, ValueError) as error:
+                result = {"status": "failed", "first_difference": {"reason": str(error)}}
+            print(json.dumps({"path": path, **result}, ensure_ascii=False))
+            code = max(code, {"passed": 0, "failed": 1, "incomplete": 2}[result["status"]])
+        return code
 
     if args.replay:
         text = sys.stdin.read() if args.replay == "-" else Path(args.replay).read_text(encoding="utf-8")
@@ -818,8 +887,12 @@ def main(argv: list[str] | None = None) -> int:
         result = audit_suite(fixture_path=args.fixture, binary=args.binary)
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["ok"] else 1
+    return 0 if result["ok"] else (2 if result.get("status") == "incomplete" else 1)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError) as error:
+        print(json.dumps({"ok": False, "status": "failed", "error": str(error)}, ensure_ascii=False))
+        raise SystemExit(1)

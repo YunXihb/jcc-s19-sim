@@ -75,7 +75,7 @@ class IndependentDamageAudit(unittest.TestCase):
             "seed": 9,
             "outcome": "board",
             "duration_ms": 250,
-            "opening": {"tick_ms": 250, "request": {"profile": "jcc-19.4", "seed": 9}},
+            "opening": {"schema": "jcc-s19-sim/1", "tick_ms": 250, "request": {"profile": "jcc-19.4", "seed": 9}},
             "scores": [
                 {"actor": 0, "side": "board", "name": "A", "hp": 100, "damage": 40, "hp_damage": 40,
                  "shield_damage": 0, "taken_hp": 0, "absorbed": 0, "overkill": 0},
@@ -85,12 +85,12 @@ class IndependentDamageAudit(unittest.TestCase):
             "replay": {
                 "frames": [
                     {"tick": 0, "actors": [
-                        {"hp": 100, "hp_damage": 0, "absorbed": 0},
-                        {"hp": 100, "hp_damage": 0, "absorbed": 0},
+                        {"hp": 100, "max_hp": 100, "shield": 0, "hp_damage": 0, "absorbed": 0},
+                        {"hp": 100, "max_hp": 100, "shield": 0, "hp_damage": 0, "absorbed": 0},
                     ]},
                     {"tick": 1, "actors": [
-                        {"hp": 100, "hp_damage": 40, "absorbed": 0},
-                        {"hp": 60, "hp_damage": 0, "absorbed": 0},
+                        {"hp": 100, "max_hp": 100, "shield": 0, "hp_damage": 40, "absorbed": 0},
+                        {"hp": 60, "max_hp": 100, "shield": 0, "hp_damage": 0, "absorbed": 0},
                     ]},
                 ],
                 "hits": [
