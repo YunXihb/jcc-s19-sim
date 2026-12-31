@@ -128,35 +128,125 @@ function actorText(index) {
   const m = player.actors[index];
   return m ? nameWithSide(m) : '—';
 }
+function showReport(
+  report,
+  label,
+  { auto = false, context = null, cursor = null, link = null, request = null, archive = null } = {}
+) {
+  if (state.page === 'actual') {
+    cancelScan();
+    evidence.node?.pause?.();
+  }
+  pause();
+  if (modal.open) modal.close();
+  indexReport(report);
+  state.report = report;
+  state.page = 'replay';
+  const cell = tiles[state.cell];
+  const unit = cursor?.unit;
+  const sameActor = unit && report.opening[unit.side].filter((m) => m.id === unit.id);
+  const focus =
+    (
+      sameActor?.find((m) => m.at === unit.at) ??
+      sameActor?.find((m) => m.actor === unit.actor) ??
+      sameActor?.[0] ??
+      report.opening[cell.side].find((m) => m.at === cell.at)
+    )?.actor ?? 0;
+  if (!cursor) Object.assign(player, { filter: 'key', display: 'damage', side: 'all' });
+  // Keep the binding only for the exact, reviewed opening from this scan.
+  const original = !archive && request && scan.deployed?.request === request ? scan.deployed : null;
+  Object.assign(player, { focus, label, context, original, archive });
+  resetTimeline(link, cursor?.frame || 0);
+  renderPage();
+  if (auto) play();
+}
 function loadReplay(request, label, auto = false, context = null, cursor = null, link = null) {
   return task(async () => {
     const report = await api('replay', request);
-    if (state.page === 'actual') {
-      cancelScan();
-      evidence.node?.pause?.();
-    }
-    pause();
-    indexReport(report);
-    state.report = report;
-    state.page = 'replay';
-    const cell = tiles[state.cell];
-    const unit = cursor?.unit;
-    const sameActor = unit && report.opening[unit.side].filter((m) => m.id === unit.id);
-    const focus =
-      (
-        sameActor?.find((m) => m.at === unit.at) ??
-        sameActor?.find((m) => m.actor === unit.actor) ??
-        sameActor?.[0] ??
-        report.opening[cell.side].find((m) => m.at === cell.at)
-      )?.actor ?? 0;
-    if (!cursor) Object.assign(player, { filter: 'key', display: 'damage', side: 'all' });
-    // Keep the binding only for the exact, reviewed opening from this scan.
-    const original = scan.deployed?.request === request ? scan.deployed : null;
-    Object.assign(player, { focus, label, context, original });
-    resetTimeline(link, cursor?.frame || 0);
-    renderPage();
-    if (auto) play();
+    showReport(report, label, { auto, context, cursor, link, request });
   });
+}
+
+let pendingReplay = null;
+function offerReplayFile(report, label) {
+  let failure = '';
+  try {
+    ReplayFile.validate(report, data.catalog);
+  } catch (e) {
+    failure = e.message;
+  }
+  const opening = report.opening;
+  const canEdit = Array.isArray(opening?.request?.board) && Array.isArray(opening?.request?.opponent);
+  const file = { report, label, valid: !failure };
+  pendingReplay = file;
+  const saved = failure
+    ? ''
+    : `<h3>${esc(label)}</h3>
+    <p>${esc(opening.request.round)} · ${esc(profiles[opening.request.profile] || opening.request.profile)} · 种子 ${report.seed}</p>
+    <p>${report.replay.frames.length} 帧 · ${secs(report.duration_ms)} · ${outcomeName(report.outcome)}</p>
+    <p class="hint">记录版本 ${esc(opening.version)} · 步长 ${opening.tick_ms} ms · 当前版本 ${esc(data.version)}</p>
+    <p class="hint">原始记录从文件直接播放。重算使用同一开局和种子，可能产生不同结果。两者都会保留当前编辑器的阵容。</p>`;
+  dialog(
+    failure ? '无法播放原始记录' : '打开战斗记录',
+    failure
+      ? `<p>${esc(failure)}</p><p class="hint">${canEdit ? '可单独校验并载入开局，之后可用当前版本重新推演。' : '当前内容已保留，请重新选择含逐帧数据的战报。'}</p>`
+      : saved,
+    (canEdit ? btn('editFileOpening', '只载入开局', 'board', 'btn plain') : '') +
+      (failure
+        ? btn('close', '关闭')
+        : btn('recomputeFile', '按当前版本重算', 'replay') +
+          btn('readReplayFile', '查看原始记录', 'film', 'btn primary'))
+  );
+  modal.addEventListener(
+    'close',
+    () => {
+      if (pendingReplay === file) pendingReplay = null;
+    },
+    { once: true }
+  );
+}
+actions.editFileOpening = () => {
+  const file = pendingReplay || player.archive;
+  if (file) return loadFormation(clone(file.report.opening.request), file.label);
+};
+function fileCursor(report) {
+  if (!player.archive || !state.report) return null;
+  return { unit: player.actors[player.focus], frame: Math.floor(player.elapsed / report.opening.tick_ms) };
+}
+actions.readReplayFile = () => {
+  const file = pendingReplay || player.archive;
+  if (!file?.valid) return;
+  const cursor = pendingReplay ? null : fileCursor(file.report);
+  showReport(file.report, file.label, { archive: { ...file, original: true }, cursor });
+};
+actions.recomputeFile = () => {
+  const file = pendingReplay || player.archive;
+  if (!file?.valid) return;
+  const fromDialog = !!pendingReplay;
+  return task(async () => {
+    const request = clone(file.report.opening.request);
+    request.seed = file.report.seed;
+    const result = await api('replay', request);
+    const archive = { ...file, original: false, difference: ReplayFile.difference(file.report, result) };
+    showReport(result, file.label, { archive, cursor: fromDialog ? null : fileCursor(result) });
+  });
+};
+function replayOrigin() {
+  const a = player.archive;
+  if (!a) return '';
+  const o = a.report.opening;
+  const info = `原始记录 v${esc(o.version)} · ${esc(o.request.profile)} · ${o.tick_ms} ms / 帧`;
+  if (a.original) return `<div class="hint" data-origin="file">只读 · ${info}</div>`;
+  const diff = a.difference;
+  const first = !diff
+    ? '逐帧状态相同'
+    : diff.reason === 'clock'
+      ? '时间步不同'
+      : diff.reason === 'roster'
+        ? '参战实例不同'
+        : `首处帧差异 ${secs(diff.tick * o.tick_ms)}`;
+  const result = (r) => outcomeName(r.outcome) + ' ' + secs(r.duration_ms);
+  return `<div class="hint" data-origin="recomputed" title="${info}">当前版本重算 · ${result(a.report)} → ${result(state.report)} · ${first}</div>`;
 }
 function simulate(auto) {
   ensureReady();
@@ -176,12 +266,19 @@ actions.compareReplay = () => {
       const request = clone(report.opening.request);
       request.seed = report.seed;
       const batch = await api('sample', { request, runs: 1 });
-      if (batch.mean_duration_ms !== report.duration_ms || countOutcome(batch)[batch.outcome_order.indexOf(report.outcome)] !== 1)
+      if (
+        batch.mean_duration_ms !== report.duration_ms ||
+        countOutcome(batch)[batch.outcome_order.indexOf(report.outcome)] !== 1
+      )
         throw Error('本机重新推演与这份回放不一致，已保留原对照');
       const origin = player.original;
       const round = origin && scan.report?.rounds[origin.index];
-      const linked = round && origin.report === scan.report && round.stage === request.round &&
-        round.start === evidence.start && !round.flags.includes('scouting');
+      const linked =
+        round &&
+        origin.report === scan.report &&
+        round.stage === request.round &&
+        round.start === evidence.start &&
+        !round.flags.includes('scouting');
       clearEvidence();
       if (linked) evidence.start = round.start;
       state.metrics = { request, batch, runs: 1, label: player.label, replay: report };
@@ -190,11 +287,18 @@ actions.compareReplay = () => {
       else $('#manual-case')?.scrollIntoView({ block: 'start' });
     });
   if (state.metrics)
-    return ask('用这场回放做对照', '这会替换当前固定的预测和未保存的实测输入。保存在记录库里的内容不变。', '切换对照', start);
+    return ask(
+      '用这场回放做对照',
+      '这会替换当前固定的预测和未保存的实测输入。保存在记录库里的内容不变。',
+      '切换对照',
+      start
+    );
   return start();
 };
 function replayComparisonButton() {
-  return player.link ? '' : btn('compareReplay', '对比预测与实战', 'target', 'btn soft');
+  return player.link || player.archive?.original
+    ? ''
+    : btn('compareReplay', '对比预测与实战', 'target', 'btn soft');
 }
 function renderReplay() {
   const { opening, seed } = state.report;
@@ -202,9 +306,10 @@ function renderReplay() {
   checkReference();
   main.innerHTML = `<div class="heading">
     <div class="row gap12">${player.link ? tool('backToActual', '返回实战对照', 'back') : tool('backToEdit', '返回布阵', 'back')}
-      <div><h1>${esc(player.label)}</h1><small>${esc(describe(opening.request))} · 种子 ${seed}</small></div>
+      <div><h1>${esc(player.label)}</h1><small>${esc(describe(opening.request))} · 种子 ${seed}</small>${replayOrigin()}</div>
     </div>
     <div class="row gap8 wrap">
+      ${player.archive ? (player.archive.original ? btn('recomputeFile', '按当前版本重算', 'replay', 'btn soft') : btn('readReplayFile', '查看原始记录', 'film', 'btn soft')) + btn('editFileOpening', '编辑开局', 'board') : ''}
       ${ctx?.layout ? btn('showLayoutResults', '返回候选', 'magic') : ''}
       ${ctx ? btn('switchCase', ctx.current === 'before' ? '查看调整后' : '查看调整前', 'swap', 'btn soft') : ''}
       ${replayComparisonButton()}${btn('summary', '终局战报', 'compare')}${btn('exportReplay', '导出回放', 'download')}${player.link ? btn('backToActual', '返回对照', 'target', 'btn primary') : btn('backToEdit', '返回编辑', 'board', 'btn primary')}
@@ -321,7 +426,7 @@ function drawRanking() {
       (
         m
       ) => `<button class="rank-row ${m.side} ${player.focus === m.actor ? 'chosen' : ''}" ${act('focusActor', m.actor)}>
-    <span class="row spread"><span><i></i>${esc(m.name)} <small>${esc(m.at)}</small></span><b>${fmt(m.value)}</b></span>
+    <span class="row spread"><span>${artTag('hero', m.id, '<i></i>')}${esc(m.name)} <small>${esc(m.at)}</small></span><b>${fmt(m.value)}</b></span>
     <span class="bar"><i style="width:${(m.value / peak) * 100}%"></i></span></button>`
     )
     .join('');
@@ -335,13 +440,13 @@ function drawDetail() {
   const unborn = summon && (summon.born == null || summon.born > player.frame);
   const status = unborn ? '未登场' : a.hp === 0 ? '阵亡' : actionText[a.action] || a.action;
   const target = a.hp > 0 && a.target != null ? actorText(a.target) : '—';
-  const active = state.report.replay.equipment.filter((e) => e.actor === i && e.tick <= player.frame);
+  const active = (state.report.replay.equipment || []).filter((e) => e.actor === i && e.tick <= player.frame);
   const gear = gearAt(unit.items, active)
-    .map((id) => items.get(id).name)
+    .map((id) => artTag('item', id) + esc(items.get(id).name))
     .join(' · ');
   $('#actor-detail').innerHTML =
-    `<div class="row spread"><h2>${esc(unit.name)} <small>${unit.star ? unit.star + '星 · ' + unit.at : '召唤物'}</small></h2>${tag(unit.side)}</div>
-    <p class="hint">${esc(gear || '无装备')}</p>
+    `<div class="row spread"><h2>${artTag('hero', unit.id)}${esc(unit.name)} <small>${unit.star ? unit.star + '星 · ' + unit.at : '召唤物'}</small></h2>${tag(unit.side)}</div>
+    <p class="hint">${gear || '无装备'}</p>
     <div class="row spread vitals"><span>生命</span><b>${fmt(a.hp)} / ${fmt(a.max_hp)}</b></div>
     <span class="bar ${unit.side}"><i style="width:${limit((a.hp / Math.max(1, a.max_hp)) * 100, 0, 100)}%"></i></span>
     <div class="row spread vitals"><span>法力 ${a.mana} / ${a.mana_cap}</span><span>护盾 ${a.shield}</span></div>

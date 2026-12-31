@@ -135,7 +135,7 @@ export const RoundGrid = (() => {
   // Save only motion observations for the visible round. In particular, no
   // appearance keys or inferred labels from later frames enter the opening.
   function motionBars(bars) {
-    return bars.filter(visible).map(({ side, star, fill, x, y, width, slots }) => ({
+    return bars.filter(visible).map(({ side, star, fill, x, y, width, slots, mana_fill }) => ({
       side,
       star,
       fill,
@@ -143,6 +143,7 @@ export const RoundGrid = (() => {
       y,
       width,
       slots,
+      ...(mana_fill != null ? { mana_fill } : {}),
     }));
   }
   function measurements(frames, start, stop, step) {
@@ -198,7 +199,10 @@ export const RoundGrid = (() => {
     const { first, samples, step } = measurement;
     if (!first) return [];
     const normalize = (bar) => vision.boardPoint(bar, first.width, first.clock, first.height);
-    const toCell = (p) => tiles.find((t) => t.side === p.side && t.at === p.at)?.cell;
+    // Mid-fight clips may already have crossed the center line. Only the
+    // observation-only clip reader supplies a measured full-board start cell.
+    const toCell = (p) =>
+      measurement.partial ? p.startCell : tiles.find((t) => t.side === p.side && t.at === p.at)?.cell;
     const tracks = [],
       initial = [];
     for (const [id, p] of points.entries()) {
@@ -328,6 +332,7 @@ export const RoundGrid = (() => {
       if (u.between.some((ms, i) => ms !== lane.between[i])) continue;
       u.hpSource = 'lane';
       u.fill = lane.fill;
+      u.manaFill = lane.manaFill;
     }
     for (const f of extras) {
       const base = byTime.get(f.targetMs);
@@ -564,7 +569,8 @@ export const RoundGrid = (() => {
         const fill = f.fills?.[j];
         if (!visible({ fill })) continue;
         const { cell, side, star, between } = u;
-        lanes.push({ ms: job.ms, cell, side, star, between, fill });
+        const manaFill = f.manaFills?.[j];
+        lanes.push({ ms: job.ms, cell, side, star, between, fill, ...(manaFill != null ? { manaFill } : {}) });
       }
     }
     return { ...motion, lanes, extras, review };

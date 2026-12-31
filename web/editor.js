@@ -29,10 +29,12 @@ function marker(m, cell, selected, frame = null) {
     fullName = memberDisplayName(m),
     name = formatBoardTokenLabel(m, heroes, traits);
   const live = frame !== null;
+  const portrait = boardPortrait(m.id);
+  const labelY = portrait ? (live || !m.items.length ? 20 : 14) : 6;
   const stars = Array.from(
     { length: m.star || 0 },
     (_, i) =>
-      `<path d="${starMark}" class="rank-star" transform="translate(${(i - (m.star - 1) / 2) * 12} -18)"/>`
+      `<path d="${starMark}" class="rank-star" transform="translate(${(i - (m.star - 1) / 2) * 12} ${portrait ? -23 : -18})"/>`
   ).join('');
   const title = live
     ? `${team[m.side]} ${fullName} · 生命 ${frame.hp} / ${frame.max_hp} · 护盾 ${frame.shield}`
@@ -42,27 +44,27 @@ function marker(m, cell, selected, frame = null) {
     : m.items
         .map((id, i) => {
           const item = items.get(id);
+          const uri = artLibrary.uri('item', id);
           const label = item.name.replace('光明版', '').slice(0, 1);
-          return `<g transform="translate(${(i - (m.items.length - 1) / 2) * 17} 20)"><rect rx="3" x="-7.5" y="-7.5" width="15" height="15"/><text y="4">${label}</text></g>`;
+          return `<g transform="translate(${(i - (m.items.length - 1) / 2) * 17} ${portrait ? 26 : 20})"><rect rx="3" x="-7.5" y="-7.5" width="15" height="15"/>${uri ? `<image href="${uri}" x="-7" y="-7" width="14" height="14"/>` : `<text y="4">${label}</text>`}</g>`;
         })
         .join('');
   const hp = live ? limit(frame.hp / Math.max(frame.max_hp, 1), 0, 1) : 0;
   const mp = live ? limit(frame.mana / Math.max(frame.mana_cap, 1), 0, 1) : 0;
   return `<g transform="translate(${x} ${y})" data-cell="${cell}" data-actor="${m.actor}"
     ${act(live ? 'focusActor' : 'selectCell', live ? m.actor : cell)}
-    role="button" tabindex="0" aria-label="${esc(title)}" class="piece ${m.side} ${selected ? 'selected' : ''} ${live ? 'live' : ''}"><title>${esc(title)}</title>
-    <use href="#hex" class="token"/><use href="#hex" class="bevel" transform="scale(.89)"/>
+    role="button" tabindex="0" aria-label="${esc(title)}" class="piece ${m.side} ${portrait ? 'has-photo' : ''} ${selected ? 'selected' : ''} ${live ? 'live' : ''}"><title>${esc(title)}</title>
+    <use href="#hex" class="token"/>${portrait}<use href="#hex" class="bevel" transform="scale(.89)"/>
     ${selected ? `<use href="#hex" class="pick-ring"/><path class="pick-notch" d="M-34 -18v36M34 -18v36"/>` : ''}
     ${
       live
-        ? `<rect class="bar-bg" x="-24" y="-19" width="48" height="6" rx="2"/>
-      <rect x="-23" y="-18" height="4" width="${46 * hp}" rx="1" fill="#fffcf1"/>
-      <rect x="-20" y="15" width="40" height="3" rx="1.5" class="bar-bg"/>
-      <rect x="-20" y="15" width="${40 * mp}" height="3" rx="1.5" fill="#92ddf1"/>
-      ${frame.shield > 0 ? '<path d="M-5 -25h10v4l-5 3-5-3Z" fill="#ffcf75"/>' : ''}`
+        ? `<g transform="translate(0 ${portrait ? -6 : 0})"><rect class="bar-bg" x="-24" y="-19" width="48" height="11" rx="2"/>
+      <rect x="-23" y="-18" height="5" width="${46 * hp}" rx="1" fill="#83ee85"/>
+      <rect x="-23" y="-12" width="${46 * mp}" height="3" rx="1" fill="#49bdff"/>
+      ${frame.shield > 0 ? '<path d="M-5 -25h10v4l-5 3-5-3Z" fill="#ffcf75"/>' : ''}</g>`
         : stars
     }
-    <text class="piece-name" style="font-size:${Math.min(17, 63 / name.length)}px" y="6">${esc(name)}</text>
+    <text class="piece-name" style="font-size:${Math.min(portrait ? 14 : 17, (portrait ? 57 : 63) / name.length)}px" y="${labelY}">${esc(name)}</text>
     <g class="charms">${symbols}</g></g>`;
 }
 function renderTokens() {
@@ -302,7 +304,7 @@ const groupIcons = ['gem', 'sword', 'magic', 'crown', 'flag', 'grid'];
 function itemCard(item) {
   const cat = category(item);
   return `<button class="item-card" ${act('equip', item.id)} title="${item.name}">
-    <span class="item-icon i-${itemClasses.indexOf(cat)}">${icon(groupIcons[itemClasses.indexOf(cat)], 17)}</span>
+    <span class="item-icon i-${itemClasses.indexOf(cat)}">${artTag('item', item.id, icon(groupIcons[itemClasses.indexOf(cat)], 17))}</span>
     <span>${esc(item.name)}</span></button>`;
 }
 function specialTraitPanel(info) {
@@ -345,7 +347,8 @@ function renderLibrary() {
           .map((t) => opt(t.id, `${t.name} · 特殊`, state.trait))
           .join('')}</optgroup>`
       : '';
-    $('#filters').innerHTML = `<div class="chipline row">${['', 1, 2, 3, 4, 5, 7].map((n) => btn('cost', n || '全部', '', 'filter ' + (String(n) === state.cost ? 'active' : ''), n, `title="${n ? n + '费' : '全部费用'}"`)).join('')}</div>
+    $('#filters').innerHTML =
+      `<div class="chipline row">${['', 1, 2, 3, 4, 5, 7].map((n) => btn('cost', n || '全部', '', 'filter ' + (String(n) === state.cost ? 'active' : ''), n, `title="${n ? n + '费' : '全部费用'}"`)).join('')}</div>
     <select class="trait-filter" data-change="trait" aria-label="羁绊筛选">${opt('', '羁绊', state.trait) + direct.map((t) => opt(t.id, t.name, state.trait)).join('') + specialGroup}</select>`;
   } else {
     $('#filters').innerHTML = itemClasses
@@ -457,7 +460,7 @@ function inspector() {
         (
           id,
           i
-        ) => `<div class="gear row"><span class="item-icon i-${itemClasses.indexOf(category(items.get(id)))}">${icon('gem', 16)}</span>
+        ) => `<div class="gear row"><span class="item-icon i-${itemClasses.indexOf(category(items.get(id)))}">${artTag('item', id, icon('gem', 16))}</span>
       <span>${esc(items.get(id).name)}</span>${tool('unequip', '卸下' + items.get(id).name, 'close', i)}</div>`
       )
       .join('')}
@@ -482,9 +485,10 @@ function synergy() {
               heroes.get(m.id).traits.includes(tr.id) ||
               m.items.some((id) => items.get(id).trait_id === tr.id)
           );
-          const info = (tr.count_by_stars ? '按星级累计 · ' : '') + holders.map((m) => costLabel(m.id)).join('、');
+          const info =
+            (tr.count_by_stars ? '按星级累计 · ' : '') + holders.map((m) => costLabel(m.id)).join('、');
           return `<button class="trait-row row ${tr.tier ? 'enabled' : ''}" ${act('filterTrait', tr.id)} title="${esc(info)}">
-        <span class="trait-sign">${icon(symbols[tr.id % symbols.length], 16)}</span><span class="trait-count">${tr.count}</span>
+        <span class="trait-sign">${artTag('trait', tr.id, icon(symbols[tr.id % symbols.length], 16))}</span><span class="trait-count">${tr.count}</span>
         <b>${tr.name}</b><div class="levels">${levels.map((n) => `<span class="${n === tr.tier ? 'hit' : ''}">${n}</span>`).join('')}</div></button>`;
         })
         .join('') || empty('上阵后显示羁绊')
@@ -625,6 +629,9 @@ actions.loadPreset = (value) => {
   return loadFormation(p.request, p.name);
 };
 const augName = (a) => formatAugmentLabel(a);
+changes.augmentImage = (select) => {
+  select.previousElementSibling.innerHTML = artTag('augment', select.value);
+};
 function sideOptions(side) {
   const r = state.request,
     o = r[side + '_options'],
@@ -644,7 +651,7 @@ function sideOptions(side) {
     <h3 class="${side}">${team[side]}</h3>
     <div class="row spread"><label>等级 <select id="${side}-level">${Array.from({ length: 12 }, (_, i) => opt(i, i || '默认', o.level)).join('')}</select></label>
     <label><input id="${side}-auto" type="checkbox" ${o.auto_instruments ? 'checked' : ''}> 自动乐器</label></div>
-    <h4>强化选择</h4>${[0, 1, 2].map((n) => `<select aria-label="${team[side]}强化 ${n + 1}" id="${side}-aug${n}">${opt('', '未选择', tags[n]) + options(augChoices, tags[n])}</select>`).join('')}
+    <h4>强化选择</h4>${[0, 1, 2].map((n) => `<div class="aug-icon-row"><span>${artTag('augment', tags[n])}</span><select data-change="augmentImage" aria-label="${team[side]}强化 ${n + 1}" id="${side}-aug${n}">${opt('', '未选择', tags[n]) + options(augChoices, tags[n])}</select></div>`).join('')}
     <details><summary>特殊羁绊条件</summary>
       ${[
         ['instruments', '乐器格'],

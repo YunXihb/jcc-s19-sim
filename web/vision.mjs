@@ -648,33 +648,55 @@ export const Vision = (() => {
     }
     return result;
   }
+  // Independent of HP notch detection. A dark, readable strip can mean zero.
+  // A covered strip, missing frame, or blue background must stay unknown.
+  function manaFill({ data: d, width: w, height: h }, { x, y, width }) {
+    if (![x, y, width, w, h].every(Number.isInteger) || width < 12 || width > 200 ||
+        x < 0 || y < 0 || x + width > w || d?.length !== w * h * 4) return null;
+    const s = width / 62;
+    if (y + round(10 * s) >= h) return null;
+    const dark = (i) => d[i] + d[i + 1] + d[i + 2] < 245 && Math.max(d[i], d[i+1], d[i+2]) < 142;
+    const at = (j, dy) => 4 * ((y + round(dy * s)) * w + x + j);
+    const edge = [8, 9, 10].some(dy => {
+      let count = 0;
+      for (let j = 0; j < width; j++) if (dark(at(j, dy))) count++;
+      return count >= width * 0.64;
+    });
+    if (!edge) return null;
+    let last = -1, obscured = 0, firstCover = width;
+    for (let j = 0; j < width; j++) {
+      let blue = 0, background = 0;
+      for (let dy = 4; dy <= 7; dy++) {
+        const i = at(j, dy), r = d[i], g = d[i+1], b = d[i+2];
+        if (b > 100 && b-r >= 55 && g > r+14 && b >= g-12) blue++;
+        else if (dark(i)) background++;
+      }
+      if (blue && j - last <= Math.max(3, round((last < 0 ? 6 : 3) * s))) last = j;
+      else if (!blue && background < 2) {
+        obscured++;
+        firstCover = Math.min(firstCover, j);
+      }
+    }
+    if (obscured > width * 0.12 || (obscured && firstCover <= last + 2)) return null;
+    return ratio(last + 1, width);
+  }
   // In the supported HUD skins, one narrow black notch corresponds to
   // approximately 300 HP. Use several notch positions to reduce pixel noise.
   // Keep this a measurement, never a server-side combat rule.
-  function gauge({ width: w, data: d }, b) {
-    if (b.fill < 0.64) return { hp_estimate: null, mana_fill: null };
+  function gauge(image, b) {
+    const { width: w, data: d } = image;
+    const mana_fill = manaFill(image, b);
+    if (b.fill < 0.64) return { hp_estimate: null, mana_fill };
     const s = b.width / 62;
     const lum = [],
       indices = [];
-    let mana = 0,
-      lastBlue = -1;
     for (let j = 0; j < b.width; j++) {
-      let sum = 0,
-        blue = 0;
+      let sum = 0;
       for (let dy = -2; dy <= 2; dy++) {
         const i = 4 * (round(b.y + dy * s) * w + b.x + j);
         sum += Math.max(d[i], d[i + 1], d[i + 2]);
       }
       lum.push(sum / 5);
-      for (let dy = 4; dy <= 7; dy++) {
-        const i = 4 * (round(b.y + dy * s) * w + b.x + j);
-        if (d[i + 2] > 100 && d[i + 1] > d[i] + 14) blue = Math.max(blue, d[i + 2] - d[i]);
-      }
-      // A blue background on the right or under the meter is not mana.
-      if (blue >= 55 && j - lastBlue <= Math.max(3, round((lastBlue < 0 ? 6 : 3) * s))) {
-        lastBlue = j;
-        mana = j + 1;
-      }
     }
     const step = Math.max(1, round(2 * s));
     for (let j = step; j < Math.min(lum.length - step, b.width * b.fill - 2 * s); j++) {
@@ -703,7 +725,7 @@ export const Vision = (() => {
         if (estimated > 290 && estimated <= 6800) hp = round(estimated / 10) * 10;
       }
     }
-    return { hp_estimate: hp, mana_fill: ratio(mana, b.width) };
+    return { hp_estimate: hp, mana_fill };
   }
   // Non-invertible colour statistics from a region of interest. No icon or
   // image crops are saved. The optional user library only stores these bins.
@@ -1134,6 +1156,7 @@ export const Vision = (() => {
     combatCell,
     consensus,
     gauge,
+    manaFill,
     identity,
     suggest,
     signatures,

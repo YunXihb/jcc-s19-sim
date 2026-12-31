@@ -139,7 +139,7 @@ actions.observations = () => {
  </section>`
    )
    .join('')}</div>`,
-    btn('exportObservations', '导出观测', 'download', 'btn plain') +
+    btn('exportObservationIndex', '导出观测', 'download', 'btn plain') +
       btn('exportObserved', '导出案例', 'download') +
       btn('testObserved', '批量复测', 'play', 'btn primary'),
     'archive-dialog'
@@ -160,7 +160,7 @@ actions.openTimed = () =>
     data.observations.rounds.find((r) => r.timed_case)
   );
 actions.exportObserved = () => download('实战复测集', observedCases());
-actions.exportObservations = () => download('录播观测', data.observations);
+actions.exportObservationIndex = () => download('录播观测', data.observations);
 actions.testObserved = () => runCaseSet(observedCases(), true);
 actions.editFrozen = () => loadFormation(state.metrics.request, state.metrics.label);
 actions.replayFrozen = () => loadReplay(clone(state.metrics.request), state.metrics.label, false);

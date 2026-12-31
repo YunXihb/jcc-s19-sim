@@ -147,6 +147,7 @@ function roundIntro() {
     <div class="row wrap gap8">${btn('scanOptions', '选择扫描范围', 'film', 'btn soft')}
     ${btn('manualMedia', '查看原片', 'play')}${btn('releaseMedia', '移除', 'close', 'btn plain')}</div></section>`;
   return `<section class="panel round-empty">
+    <div class="round-trial"><a class="btn primary" style="display:inline-flex;align-items:center;text-decoration:none" href="/grid" target="_blank" rel="noopener">${icon('film', 18)}录像转网格动图 · 下载 GIF</a></div>
     <button class="round-choose" ${act('media')}>
       <span>${icon('upload', 26)}</span><b>把对局录像拖到这里</b>
       <small>或点击选择文件，自动查找开战和结算</small>
@@ -404,6 +405,7 @@ function roundBoard(label) {
     <g class="cells">${boardGrid(false)}</g><g class="tokens"></g></svg>`;
 }
 function roundName(p, i) {
+  if (heroes.has(p.hero) && typeof costLabel === 'function') return costLabel(p.hero);
   return heroes.get(p.hero)?.name || (i == null ? '未认出' : i + 1 + ' 号');
 }
 function drawExampleOpening(host, first, points) {
@@ -422,6 +424,7 @@ function drawExampleOpening(host, first, points) {
           cell: tile.cell,
           side: bar.side,
           fill: bar.fill,
+          manaFill: bar.mana_fill,
           uncertain: bar.uncertain,
         },
         'focusDetection'
@@ -433,23 +436,40 @@ function roundToken(game, u, action = 'roundActor') {
   const p = game.points[u.id] || u;
   const [x, y] = point(u.cell);
   const name = u.name || roundName(p, u.id);
+  const portrait = typeof boardPortrait === 'function' ? boardPortrait(p.hero) : '';
   const hidden = u.recovery === 'occlusion' && u.fill == null;
   const status = hidden ? '遮挡' : u.fill == null ? '' : pct(u.fill);
-  const title = [team[u.side], name, tileText(u.cell), status, recoveryNote(u)].filter(Boolean).join(' · ');
+  const mana = Number.isFinite(u.manaFill) ? limit(u.manaFill, 0, 1) : null;
+  const title = [
+    team[u.side],
+    name,
+    tileText(u.cell),
+    status,
+    mana == null ? '' : '法力 ' + pct(mana),
+    recoveryNote(u),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const pick = u.id == null ? '' : act(action, u.id) + ' role="button" tabindex="0"';
   const focus = game.focus === u.id ? 'selected' : '';
-  return `<g class="piece ${u.side} ${focus} ${u.uncertain ? 'estimated' : ''}" transform="translate(${x} ${y})" ${pick}
+  return `<g class="piece ${u.side} ${focus} ${portrait ? 'has-photo' : ''} ${u.uncertain ? 'estimated' : ''}" transform="translate(${x} ${y})" ${pick}
      aria-label="${esc(title)}"><title>${esc(title)}</title>
-    <path d="${hex}" class="token"/><path d="${hex}" class="bevel" transform="scale(.89)"/>
+    <path d="${hex}" class="token"/>${portrait}<path d="${hex}" class="bevel" transform="scale(.89)"/>
     ${focus ? `<path class="pick-ring" d="${hex}" transform="scale(1.03)"/>` : ''}
     ${
       u.fill == null
         ? ''
         : `<rect x="-24" y="-23" width="48" height="6" rx="2" fill="#182927"/>
-      <rect x="-23" y="-22" width="${46 * limit(u.fill, 0, 1)}" height="4" rx="1.5" fill="#fffff5"/>`
+      <rect x="-23" y="-22" width="${46 * limit(u.fill, 0, 1)}" height="4" rx="1.5" fill="#83ee85"/>`
     }
-    <text class="piece-name" style="font-size:${Math.min(21, 69 / name.length)}px" y="5">${esc(name)}</text>
-    <text text-anchor="middle" y="22" fill="#fff6e8" font-size="14" font-weight="600">${u.uncertain && !hidden ? '≈ ' : ''}${status || '—'}</text>
+    ${
+      mana == null
+        ? ''
+        : `<rect x="-24" y="-17" width="48" height="5" rx="1" fill="#182927"/>
+      <rect x="-23" y="-16" width="${46 * mana}" height="3" rx="1" fill="#49bdff"/>`
+    }
+    <text class="piece-name" style="font-size:${Math.min(portrait ? 14 : 21, (portrait ? 59 : 69) / name.length)}px" y="${portrait ? 15 : 5}">${esc(name)}</text>
+    <text text-anchor="middle" y="${portrait ? 27 : 22}" fill="#fff6e8" font-size="${portrait ? 10 : 14}" font-weight="600">${u.uncertain && !hidden ? '≈ ' : ''}${status || '—'}</text>
   </g>`;
 }
 const tileText = (cell) => (tiles[cell] ? team[tiles[cell].side] + ' ' + tiles[cell].at : '未定位');
@@ -493,7 +513,14 @@ function roundSnapshot(game) {
   const simulated = [];
   for (const [i, p] of game.points.entries()) {
     const a = snapshot.actors[game.actorIds[i]];
-    if (a?.hp > 0) simulated.push({ id: i, cell: a.cell, side: p.side, fill: a.hp / Math.max(1, a.max_hp) });
+    if (a?.hp > 0)
+      simulated.push({
+        id: i,
+        cell: a.cell,
+        side: p.side,
+        fill: a.hp / Math.max(1, a.max_hp),
+        manaFill: a.mana_cap > 0 ? a.mana / a.mana_cap : null,
+      });
   }
   for (const summon of sim.summons) {
     const a = snapshot.actors[summon.index];
@@ -576,7 +603,16 @@ function drawRound() {
   const svg = $('#observed-grid .tokens');
   if (svg.dataset.snapshot !== id) {
     svg.dataset.snapshot = id;
-    svg.innerHTML = (source?.units || []).map((u) => roundToken(game, u)).join('');
+    const observed = game.observations?.frames?.find((f) => f.at_ms === source?.ms);
+    svg.innerHTML = (source?.units || [])
+      .map((u) => {
+        const mana =
+          u.id == null
+            ? observed?.bars?.[u.barIndex]?.mana_pct
+            : observed?.units?.find((v) => v.instance === u.id + 1)?.mana_pct;
+        return roundToken(game, mana == null ? u : { ...u, manaFill: mana / 100 });
+      })
+      .join('');
     $('#forecast-grid .tokens').innerHTML = simulated.map((u) => roundToken(game, u)).join('');
     drawRoundReadout(game, source, simulated, tick);
   }
@@ -588,7 +624,7 @@ function drawRound() {
       .map(
         (p, i) => `<button ${act('roundActor', i)}
       class="${p.side}" aria-pressed="${game.focus === i}">
-      <span>${i + 1}</span>${p.hero ? esc(roundName(p, i)) : '待确认'} <small>${esc(p.at || '?')} · ${p.star}星</small></button>`
+      <span>${i + 1}</span>${typeof artTag === 'function' ? artTag('hero', p.hero) : ''}${p.hero ? esc(roundName(p, i)) : '待确认'} <small>${esc(p.at || '?')} · ${p.star}星</small></button>`
       )
       .join('');
   }

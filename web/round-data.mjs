@@ -6,6 +6,7 @@ export const RoundData = (() => {
   const team = (s) => (['board', 'opponent'].includes(s) ? s : null);
   const stage = (s) => (/^[1-9]-[0-9]$/.test(s) ? s : null);
   const hp = (x) => (Number.isFinite(x) && x > 0 && x <= 1 ? Math.round(x * 1000) / 10 : null);
+  const mana = (x) => (x === 0 ? 0 : hp(x));
   const percent = (x, n) => (n ? Math.round((1000 * x) / n) / 10 : null);
 
   function bar(b) {
@@ -17,6 +18,7 @@ export const RoundData = (() => {
       star: positive(b.star),
       slots: nonnegative(b.slots),
       hp_pct: hp(b.fill),
+      mana_pct: mana(b.mana_fill),
     };
   }
 
@@ -49,6 +51,7 @@ export const RoundData = (() => {
         bar_index: b ? u.barIndex : null,
         hp_pct: lane ? hp(u.fill) : (b?.hp_pct ?? null),
         hp_source: lane ? 'lane' : b?.hp_pct != null ? 'bar' : null,
+        mana_pct: lane ? mana(u.manaFill) : (b?.mana_pct ?? null),
         ...(u?.between ? { between_ms: u.between.map(nonnegative) } : {}),
         ...(transition
           ? {
@@ -79,6 +82,8 @@ export const RoundData = (() => {
     clear_cells: 0,
     hp_read: 0,
     hp_missing: 0,
+    mana_read: 0,
+    mana_missing: 0,
     lane_reads: 0,
     inferred: 0,
     missing: 0,
@@ -89,6 +94,7 @@ export const RoundData = (() => {
     return {
       ...c,
       hp_read_pct: percent(c.hp_read, c.window),
+      mana_read_pct: percent(c.mana_read, c.window),
       clear_cell_pct: percent(c.clear_cells, c.window),
     };
   }
@@ -124,6 +130,8 @@ export const RoundData = (() => {
         if (u.hp_source === 'lane') c.lane_reads++;
         if (u.hp_pct == null) c.hp_missing++;
         else c.hp_read++;
+        if (u.mana_pct == null) c.mana_missing++;
+        else c.mana_read++;
       }
       for (const key of Object.keys(c)) totals[key] += c[key];
       return {
