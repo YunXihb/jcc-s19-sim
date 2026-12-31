@@ -3,13 +3,20 @@
 const localClips = new Map();
 actions.linkClips = () => $('#archive-input').click();
 changes.archiveFiles = (el) => {
-  const expected = new Set(Object.values(data.observations.clips).map((c) => c.file));
-  const valid = [...el.files].filter((f) => expected.has(f.name));
+  const files = Array.from(el.files);
   el.value = '';
+  if (files.length) associateClips(files);
+};
+function associateClips(files) {
+  const expected = new Set(Object.values(data.observations.clips).map((c) => c.file));
+  const valid = files.filter((f) => expected.has(f.name) && f.size);
   if (!valid.length) throw Error('未找到同名片段。请选取索引中的 MP4，例如 cola-H.mp4');
   for (const f of valid) localClips.set(f.name, f);
   actions.observations();
-};
+  if (valid.length < files.length) {
+    fail(Error(`已关联 ${valid.length} 段，跳过 ${files.length - valid.length} 个空文件或未匹配的片段`));
+  }
+}
 actions.unlinkClips = () => {
   localClips.clear();
   actions.observations();
@@ -17,7 +24,14 @@ actions.unlinkClips = () => {
 async function locateObservation(r, useArchive = true) {
   const clip = data.observations.clips[r.clip],
     local = localClips.get(clip.file);
-  if (useArchive && local) openLocalMedia(local, true);
+  if (useArchive && local) {
+    try {
+      await openLocalMedia(local, clip);
+    } catch (error) {
+      localClips.delete(clip.file);
+      throw error;
+    }
+  }
   if (!videoSource() || evidence.name !== clip.file) return;
   const node = evidence.node;
   if (node.readyState < 1) await mediaReady(node, 'loadedmetadata');
@@ -111,7 +125,7 @@ actions.observations = () => {
  <p class="hint">来自 ${sources.length} 场公开录播的 ${Object.keys(clips).length} 个片段，含 1 段等待大厅用于排查误报。点击时间可在 B 站查看原片。胜负与伤害已人工核对，回合时长按画面估算。</p>
  <div class="row wrap gap8"><input id="archive-input" type="file" accept="video/mp4" multiple hidden data-change="archiveFiles">
  ${btn('linkClips', '关联本地片段', 'folder', 'btn soft')}${localClips.size ? btn('unlinkClips', '取消关联', 'close', 'text-link') : ''}
- <small>${localClips.size ? '本页已关联 ' + localClips.size + ' 段，复测时自动定位' : '可多选同名 MP4，文件只在本页使用'}</small></div>
+ <small>${localClips.size ? '本页已关联 ' + localClips.size + ' 段，复测时自动定位' : '拖入单个文件直接打开，拖入多个同名 MP4 批量关联'}</small></div>
  <p class="review-note">批量复测含 ${data.observed_set.cases.length} 局开局推演和 1 局中途穿装复盘。对手、装备和强化有缺失，录播可能跨版本。${rounds.filter((r) => clips[r.clip].holdout).length} 局提前标注了回合与胜负，用于检查录像识别。</p>
  <div class="archive-list">${entries
    .map(

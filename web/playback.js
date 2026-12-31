@@ -150,7 +150,9 @@ function loadReplay(request, label, auto = false, context = null, cursor = null,
         report.opening[cell.side].find((m) => m.at === cell.at)
       )?.actor ?? 0;
     if (!cursor) Object.assign(player, { filter: 'key', display: 'damage', side: 'all' });
-    Object.assign(player, { focus, label, context });
+    // Keep the binding only for the exact, reviewed opening from this scan.
+    const original = scan.deployed?.request === request ? scan.deployed : null;
+    Object.assign(player, { focus, label, context, original });
     resetTimeline(link, cursor?.frame || 0);
     renderPage();
     if (auto) play();
@@ -163,6 +165,37 @@ function simulate(auto) {
 actions.simulate = () => simulate(true);
 actions.backToEdit = () => go('edit');
 actions.exportReplay = () => download('战斗记录-' + state.report.seed, state.report);
+actions.compareReplay = () => {
+  pause();
+  if (modal.open) modal.close();
+  const report = state.report;
+  if (state.metrics?.replay === report) return go('actual');
+  const start = () =>
+    task(async () => {
+      // The editor may have a different board or seed (for example after A/B replay).
+      const request = clone(report.opening.request);
+      request.seed = report.seed;
+      const batch = await api('sample', { request, runs: 1 });
+      if (batch.mean_duration_ms !== report.duration_ms || countOutcome(batch)[batch.outcome_order.indexOf(report.outcome)] !== 1)
+        throw Error('本机重新推演与这份回放不一致，已保留原对照');
+      const origin = player.original;
+      const round = origin && scan.report?.rounds[origin.index];
+      const linked = round && origin.report === scan.report && round.stage === request.round &&
+        round.start === evidence.start && !round.flags.includes('scouting');
+      clearEvidence();
+      if (linked) evidence.start = round.start;
+      state.metrics = { request, batch, runs: 1, label: player.label, replay: report };
+      await go('actual');
+      if (linked && round.outcome) actions.reviewScore(String(origin.index));
+      else $('#manual-case')?.scrollIntoView({ block: 'start' });
+    });
+  if (state.metrics)
+    return ask('用这场回放做对照', '这会替换当前固定的预测和未保存的实测输入。保存在记录库里的内容不变。', '切换对照', start);
+  return start();
+};
+function replayComparisonButton() {
+  return player.link ? '' : btn('compareReplay', '对比预测与实战', 'target', 'btn soft');
+}
 function renderReplay() {
   const { opening, seed } = state.report;
   const ctx = player.context;
@@ -174,7 +207,7 @@ function renderReplay() {
     <div class="row gap8 wrap">
       ${ctx?.layout ? btn('showLayoutResults', '返回候选', 'magic') : ''}
       ${ctx ? btn('switchCase', ctx.current === 'before' ? '查看调整后' : '查看调整前', 'swap', 'btn soft') : ''}
-      ${btn('summary', '终局战报', 'compare', 'btn soft')}${btn('exportReplay', '导出回放', 'download')}${player.link ? btn('backToActual', '返回对照', 'target', 'btn primary') : btn('backToEdit', '返回编辑', 'board', 'btn primary')}
+      ${replayComparisonButton()}${btn('summary', '终局战报', 'compare')}${btn('exportReplay', '导出回放', 'download')}${player.link ? btn('backToActual', '返回对照', 'target', 'btn primary') : btn('backToEdit', '返回编辑', 'board', 'btn primary')}
     </div></div>
     <div class="workspace replay ${player.link ? 'linked' : ''}">
       ${referencePanel()}
@@ -504,7 +537,7 @@ actions.summary = () => {
       <tbody>${sides.map(rows).join('')}</tbody></table></div>
       <p class="hint">点击首施时间跳到该帧。输出和承伤包含护盾吸收，各自排除过量伤害。</p>
       <details class="notes"><summary>本局模型说明</summary>${opening.assumptions.map((v) => `<p class="hint">${esc(v)}</p>`).join('')}</details>`,
-    btn('close', '关闭') + btn('endFrame', '定位到终局', 'step', 'btn primary'),
+    btn('close', '关闭') + replayComparisonButton() + btn('endFrame', '定位到终局', 'step', 'btn primary'),
     'wide'
   );
 };

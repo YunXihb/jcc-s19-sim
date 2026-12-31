@@ -66,7 +66,8 @@ const unitAt = (cell) => {
   const index = state.request[t.side].findIndex((u) => u.at === t.at);
   return { t, index, side: t.side, unit: state.request[t.side][index] };
 };
-const allUnits = (opening) => [...opening.board, ...opening.opponent];
+const allUnits = (opening) =>
+  [...opening.board, ...opening.opponent].map((m) => ({ ...m, name: memberDisplayName(m) }));
 const stats = (hero, profile = state.request.profile) => data.stats[profile][hero.key];
 const readable = (e) =>
   (e?.message || String(e)).replace(/^board – /, '我方 · ').replace(/^opponent – /, '对方 · ');
@@ -248,8 +249,11 @@ function numberField(id, min, max, label, optional = false, integer = true) {
     throw Error(`${label}请输入 ${min} 至 ${max} ${integer ? '的整数' : '的数值'}`);
   return v;
 }
+function memberDisplayName(member) {
+  return formatMemberLabel(member, heroes, traits);
+}
 function memberLabel(member) {
-  return `${member.name} · ${member.at}`;
+  return `${memberDisplayName(member)} · ${member.at}`;
 }
 function actorLabel(m) {
   return `${team[m.side]} ${memberLabel(m)}`;
@@ -258,7 +262,7 @@ function describe(request) {
   return `${request.board.length}v${request.opponent.length} · ${profiles[request.profile]} · ${request.round}`;
 }
 function nameWithSide(m) {
-  return `<span class="${m.side}">${esc(m.name)}</span>`;
+  return `<span class="${m.side}">${esc(memberDisplayName(m))}</span>`;
 }
 function empty(text) {
   return `<div class="empty">${esc(text)}</div>`;
@@ -268,6 +272,5 @@ function badge(hero, profile) {
   return `<span class="badge cost-${s.cost}" title="${s.cost} 费 · ${s.role}">${icon(roles[s.role], 20)}</span>`;
 }
 function costLabel(id) {
-  const h = heroes.get(id);
-  return h.name === '阿卡丽' ? h.name + ' · ' + traits.get(h.traits.find((t) => t >= 500))?.name : h.name;
+  return formatHeroLabel(id, heroes, traits);
 }

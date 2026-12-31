@@ -81,6 +81,58 @@ export const Vision = (() => {
   function ruler(w, h, clock) {
     return compact(w, h) ? h / 760 : clock?.scale || Math.min(w / 1440, h / 940);
   }
+  const healthColor = (r, g, b, ally) =>
+    ally
+      ? g > 95 && g > r + 29 && g > b + 30 && r > b - 32
+      : r > 103 && r > g + 32 && g > b + 8 && g > 40 && b < 134;
+
+  // A second look at a known, stationary bar when its rank marker or part
+  // of the lane was obscured. Only this image determines the percentage.
+  function trackedFill({ data, width: w, height: h }, { side, x, y, width }) {
+    if (
+      ![x, y, width, w, h].every(Number.isInteger) || width < 24 || width > 160 ||
+      !['board', 'opponent'].includes(side) || data?.length !== w * h * 4
+    ) return null;
+    const scale = width / 62;
+    const dy = Math.max(1, round(scale));
+    if (x < dy || x + width + dy >= w || y < 7 * scale || y + 11 * scale >= h) return null;
+    const pixel = (col, row) => {
+      const k = 4 * ((y + row) * w + x + col);
+      const r = data[k], g = data[k + 1], b = data[k + 2];
+      if (healthColor(r, g, b, side === 'board')) return 1;
+      if (r + g + b < 216 && Math.max(r, g, b) < 128) return -1;
+      return 0;
+    };
+    // Retain the dark frame, lane separator and end caps as independent
+    // checks against spells, backgrounds and another unit's adjacent bar.
+    for (const band of [[-6, -5, -4], [3, 4, 5], [8, 9, 10]]) {
+      if (!band.some((offset) => {
+        let dark = 0;
+        for (let i = 0; i < width; i++) if (pixel(i, round(offset * scale)) === -1) dark++;
+        return dark >= width * 0.68;
+      })) return null;
+    }
+    const vote = (i) => {
+      const a = pixel(i, -dy), b = pixel(i, 0), c = pixel(i, dy);
+      return a === b || a === c ? a : b === c ? b : 0;
+    };
+    if (vote(-dy) !== -1 || vote(width) !== -1) return null;
+    const lane = Array.from({ length: width }, (_, i) => vote(i));
+    const end = lane.lastIndexOf(1) + 1;
+    if (end < Math.max(4, round(width * 0.05)) || lane.indexOf(1) > width * 0.12) return null;
+    // Unknown colors at the edge include overlays and white absorption.
+    // An obscured boundary cannot yield even an approximate measurement.
+    if (lane.slice(end, end + 2 * dy).some((p) => p !== -1)) return null;
+    if (lane[end - 2] !== 1 || lane[end - 3] !== 1) return null;
+    let hits = 0, gap = 0, dark = 0;
+    for (const p of lane.slice(0, end)) {
+      if (p === 1) hits++;
+      gap = p === 1 ? 0 : gap + 1;
+      dark = p === -1 ? dark + 1 : 0;
+      if (gap > width * 0.2 || dark > 2 * dy) return null;
+    }
+    return hits >= 0.63 * end ? ratio(end, width) : null;
+  }
   function findBars({ data: d, width: w, height: h }, clock, config = {}) {
     const s = config.scale || ruler(w, h, clock);
     const middle = w / 2,
@@ -171,10 +223,7 @@ export const Vision = (() => {
           g = d[k + 1],
           b = d[k + 2];
         const value = side === 1 ? g : r;
-        const ok =
-          side === 1
-            ? g > 95 && g > r + 29 && g > b + 30 && r > b - 32
-            : r > 103 && r > g + 32 && g > b + 8 && g > 40 && b < 134;
+        const ok = healthColor(r, g, b, side === 1);
         if (ok) {
           if (a - lastPixel < round(6 * s) || lastPixel < 0) lastPixel = a;
           hits++;
@@ -433,7 +482,7 @@ export const Vision = (() => {
   const pitches = [80, 83, 87, 91, 95, 100, 105, 111];
   const centers = [-5, 36, -5, 36, -5, 43, -5, 40];
   const levels = [120, 163, 213, 262, 320, 381, 450, 531];
-  function project(bar, w, clock, h) {
+  function boardPoint(bar, w, clock, h) {
     const phone = compact(w, h);
     // The tablet HUD size can be changed without moving the board.
     // When the whole top strip is visible, scale the grid with the viewport.
@@ -442,6 +491,10 @@ export const Vision = (() => {
     const x = (bar.x + bar.width / 2 - w / 2) / s;
     const y = (phone ? bar.y / (h / 810) : (bar.y - (clock?.y ?? 56 * s)) / s + 56) + (bar.slots ? 25 : 0);
     const baseY = phone ? [112, 164, 207, 249, 296, 360, 436, 521] : levels;
+    return { x, y, baseY };
+  }
+  function gridEstimate(bar, w, clock, h) {
+    const { x, y, baseY } = boardPoint(bar, w, clock, h);
     const own = bar.side === 'board';
     const possible = [];
     for (let row = own ? 4 : 0; row < (own ? 8 : 4); row++) {
@@ -449,12 +502,72 @@ export const Vision = (() => {
       const column = clamp(round(f), -3, 3);
       const dist = Math.hypot((f - column) * 3, (y - baseY[row]) / (row < 4 ? 24 : 29));
       const at = String.fromCharCode(65 + (own ? row - 4 : 3 - row)) + (own ? column + 4 : 4 - column);
-      possible.push({ at, dist });
+      possible.push({ at, dist, row, column });
     }
     possible.sort((a, b) => a.dist - b.dist);
     const [first, second] = possible;
     const at = first.dist <= 1.55 ? first.at : null;
-    return { at, uncertain: !at || first.dist > 1 || second.dist - first.dist < 0.42 };
+    const uncertain = !at || first.dist > 1 || second.dist - first.dist < 0.42;
+    return { x, y, baseY, first, second, cell: { at, uncertain } };
+  }
+  function project(bar, w, clock, h) {
+    return gridEstimate(bar, w, clock, h).cell;
+  }
+
+  // Cell indices follow the engine's row-major 7 x 8 board. A moving unit
+  // can cross the midline. Correct for its own bar height measured at rest.
+  function barOffset(point, cell) {
+    const row = Math.floor(cell / 7);
+    const dx = point.x - centers[row] - ((cell % 7) - 3) * pitches[row];
+    const dy = point.y - point.baseY[row];
+    return { dx: clamp(dx, -32, 32), dy: clamp(dy, -34, 34) };
+  }
+  function combatCell(point, { dx = 0, dy = 0 } = {}) {
+    const choices = [];
+    for (const [row, level] of point.baseY.entries()) {
+      const col = (point.x - dx - centers[row]) / pitches[row] + 3;
+      const x = clamp(round(col), 0, 6);
+      const height = (point.baseY[Math.min(7, row + 1)] - point.baseY[Math.max(0, row - 1)]) /
+        (row === 0 || row === 7 ? 1 : 2);
+      const distance = Math.hypot(col - x, (point.y - dy - level) / height);
+      choices.push({ cell: row * 7 + x, distance });
+    }
+    choices.sort((a, b) => a.distance - b.distance);
+    const [first, next] = choices;
+    if (first.distance > 0.68) return null;
+    return { cell: first.cell, uncertain: first.distance > 0.4 || next.distance - first.distance < 0.18 };
+  }
+
+  // Different model heights move the HUD without moving the feet. Only reconsider
+  // a close second choice when both of its neighbors agree on the local grid.
+  function projectFormation(bars, w, clock, h) {
+    const grid = bars.map((b) => gridEstimate(b, w, clock, h));
+    const occupied = new Map(), claims = new Map();
+    // Rows 0..3 and 4..7 are distinct even if the two cell names are identical.
+    const key = (row, column) => row * 7 + column;
+    for (const [i, p] of grid.entries()) {
+      if (!p.cell.at) continue;
+      const id = key(p.first.row, p.first.column);
+      const usable = !p.cell.uncertain && (bars[i].fill ?? 1) > 0.65;
+      occupied.set(id, usable && !occupied.has(id) ? p : null);
+    }
+    for (const [i, p] of grid.entries()) {
+      const { row, column, at, dist } = p.second;
+      const id = key(row, column);
+      if (!p.cell.at || (bars[i].fill ?? 1) <= 0.65 || occupied.has(id) || Math.abs(column) === 3) continue;
+      if (Math.abs(p.first.row - row) !== 1 || dist > 1.65 || dist - p.first.dist > 0.8) continue;
+      const left = occupied.get(id - 1), right = occupied.get(id + 1);
+      if (!left || !right) continue;
+      const pitch = pitches[row], gap = Math.abs(p.baseY[row] - p.baseY[p.first.row]);
+      if (Math.abs(right.x - left.x - 2 * pitch) > 0.24 * pitch) continue;
+      if (Math.abs(p.x - (left.x + right.x) / 2) > 0.14 * pitch) continue;
+      if (Math.abs(left.y - right.y) > 0.23 * gap || Math.abs(p.y - (left.y + right.y) / 2) > 0.74 * gap) continue;
+      claims.set(id, claims.has(id) ? null : { i, at });
+    }
+    // Apply at the end so a correction cannot become an anchor for another one.
+    const cells = grid.map((p) => p.cell);
+    for (const c of claims.values()) if (c) cells[c.i] = { at: c.at, uncertain: true };
+    return cells;
   }
 
   // Estimate visible equipment slots by their four straight edges. A slot
@@ -676,9 +789,11 @@ export const Vision = (() => {
       throw Error('无效的图像或时间');
     const clock = findClock(image);
     const bars = findBars(image, clock, config);
-    for (const b of bars) {
-      b.slots = itemSlots(image, b, ruler(image.width, image.height, clock));
-      Object.assign(b, project(b, image.width, clock, image.height), gauge(image, b));
+    const scale = ruler(image.width, image.height, clock);
+    for (const b of bars) b.slots = itemSlots(image, b, scale);
+    const cells = projectFormation(bars, image.width, clock, image.height);
+    for (const [i, b] of bars.entries()) {
+      Object.assign(b, cells[i], gauge(image, b));
       if (config.labels) b.keys = signatures(image, b);
     }
     const stage = readStage(image, clock);
@@ -1009,9 +1124,14 @@ export const Vision = (() => {
     findClock,
     insideArena,
     findBars,
+    trackedFill,
     scorePanel,
     digitsIn,
     project,
+    projectFormation,
+    boardPoint,
+    barOffset,
+    combatCell,
     consensus,
     gauge,
     identity,

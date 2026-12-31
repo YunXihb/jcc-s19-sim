@@ -26,7 +26,8 @@ function mapFrame(grid, pieces, extra = '') {
 }
 function marker(m, cell, selected, frame = null) {
   const [x, y] = point(cell),
-    name = m.name;
+    fullName = memberDisplayName(m),
+    name = formatBoardTokenLabel(m, heroes, traits);
   const live = frame !== null;
   const stars = Array.from(
     { length: m.star || 0 },
@@ -34,8 +35,8 @@ function marker(m, cell, selected, frame = null) {
       `<path d="${starMark}" class="rank-star" transform="translate(${(i - (m.star - 1) / 2) * 12} -18)"/>`
   ).join('');
   const title = live
-    ? `${team[m.side]} ${name} · 生命 ${frame.hp} / ${frame.max_hp} · 护盾 ${frame.shield}`
-    : [team[m.side], m.at, name, m.star + '星', ...m.items.map((id) => items.get(id).name)].join(' ');
+    ? `${team[m.side]} ${fullName} · 生命 ${frame.hp} / ${frame.max_hp} · 护盾 ${frame.shield}`
+    : [team[m.side], m.at, fullName, m.star + '星', ...m.items.map((id) => items.get(id).name)].join(' ');
   const symbols = live
     ? ''
     : m.items
@@ -290,10 +291,11 @@ function libraryHeader() {
 function heroCard(h, action = 'hero') {
   const s = stats(h),
     highlight = action === 'hero' && state.arm === h.id;
+  const displayName = costLabel(h.id);
   const labels = h.traits.map((id) => traits.get(id).name).join(' · ');
   return `<button class="hero-card cost-${s.cost} ${highlight ? 'armed' : ''}" ${act(action, h.id)}
-    title="${costLabel(h.id)} · ${s.cost}费${s.role} · ${labels}" aria-label="${costLabel(h.id)}">
-    ${badge(h)}<span><b>${esc(h.name)}</b><small>${esc(labels)}</small></span>
+    title="${esc(displayName)} (${h.id}) · ${s.cost}费${s.role} · ${esc(labels)}" aria-label="${esc(displayName)}">
+    ${badge(h)}<span><b>${esc(displayName)}</b><small>${esc(labels)}</small></span>
     <sup>${s.cost}</sup></button>`;
 }
 const groupIcons = ['gem', 'sword', 'magic', 'crown', 'flag', 'grid'];
@@ -303,33 +305,67 @@ function itemCard(item) {
     <span class="item-icon i-${itemClasses.indexOf(cat)}">${icon(groupIcons[itemClasses.indexOf(cat)], 17)}</span>
     <span>${esc(item.name)}</span></button>`;
 }
+function specialTraitPanel(info) {
+  const related = (info.relatedHeroIds || [])
+    .map((id) => heroes.get(id))
+    .filter((h) => h && (!state.cost || +state.cost === stats(h).cost));
+  const jump = info.relatedTraitId
+    ? `<div class="row gap8">${btn('filterTrait', '查看关联羁绊 · ' + (traits.get(info.relatedTraitId)?.name || info.relatedTraitId), 'search', 'btn soft', info.relatedTraitId)}</div>`
+    : '';
+  return `<div class="empty"><b>${esc(info.name)} · ${esc(info.summary)}</b><p class="hint">${esc(info.note)}</p>${jump}</div>${
+    related.length
+      ? `<p class="hint">关联基础形态（不直接带「${esc(info.name)}」标签）</p>${related.map((h) => heroCard(h)).join('')}`
+      : ''
+  }`;
+}
 function renderLibrary() {
   const isHero = state.library === 'hero';
   const term = state.search.trim().toLowerCase();
+  const specialSelected =
+    isHero && state.trait ? specialTraitInfo(+state.trait, data.catalog.heroes, data.catalog.traits) : null;
   const list = isHero
     ? data.catalog.heroes.filter(
         (h) =>
           (!state.cost || +state.cost === stats(h).cost) &&
           (!state.trait || h.traits.includes(+state.trait)) &&
-          [h.name, h.id, stats(h).role, ...h.traits.map((t) => traits.get(t).name)]
+          [h.name, costLabel(h.id), h.id, stats(h).role, ...h.traits.map((t) => traits.get(t).name)]
             .join(' ')
             .toLowerCase()
             .includes(term)
       )
     : data.catalog.items.filter(
         (i) =>
-          (state.kind === '全部' || category(i) === state.kind) && [i.id, i.name].join(' ').includes(term)
+          (state.kind === '全部' || category(i) === state.kind) &&
+          [i.id, i.name].join(' ').toLowerCase().includes(term)
       );
-  $('#filters').innerHTML = isHero
-    ? `<div class="chipline row">${['', 1, 2, 3, 4, 5, 7].map((n) => btn('cost', n || '全部', '', 'filter ' + (String(n) === state.cost ? 'active' : ''), n, `title="${n ? n + '费' : '全部费用'}"`)).join('')}</div>
-    <select class="trait-filter" data-change="trait" aria-label="羁绊筛选">${opt('', '羁绊', state.trait) + data.catalog.traits.map((t) => opt(t.id, t.name, state.trait)).join('')}</select>`
-    : itemClasses.map((s) => btn('kind', s, '', 'filter ' + (state.kind === s ? 'active' : ''), s)).join('');
-  $('#count').textContent = list.length;
+  if (isHero) {
+    const { direct, special } = partitionTraitFilters(data.catalog.traits, data.catalog.heroes);
+    const specialGroup = special.length
+      ? `<optgroup label="特殊（无基础持有者）">${special
+          .map((t) => opt(t.id, `${t.name} · 特殊`, state.trait))
+          .join('')}</optgroup>`
+      : '';
+    $('#filters').innerHTML = `<div class="chipline row">${['', 1, 2, 3, 4, 5, 7].map((n) => btn('cost', n || '全部', '', 'filter ' + (String(n) === state.cost ? 'active' : ''), n, `title="${n ? n + '费' : '全部费用'}"`)).join('')}</div>
+    <select class="trait-filter" data-change="trait" aria-label="羁绊筛选">${opt('', '羁绊', state.trait) + direct.map((t) => opt(t.id, t.name, state.trait)).join('') + specialGroup}</select>`;
+  } else {
+    $('#filters').innerHTML = itemClasses
+      .map((s) => btn('kind', s, '', 'filter ' + (state.kind === s ? 'active' : ''), s))
+      .join('');
+  }
+  const matchedSpecial =
+    isHero && !specialSelected && !list.length && term
+      ? matchingSpecialTraits(term, data.catalog.traits, data.catalog.heroes)
+      : [];
+  $('#count').textContent = specialSelected ? '0 · 特殊' : list.length;
   const host = $('#units');
   const previousScroll = host.scrollTop;
   host.innerHTML = list.length
     ? list.map((item) => (isHero ? heroCard(item) : itemCard(item))).join('')
-    : empty('没有符合条件的结果');
+    : specialSelected
+      ? specialTraitPanel(specialSelected)
+      : matchedSpecial.length
+        ? matchedSpecial.map((info) => specialTraitPanel(info)).join('')
+        : empty('没有符合条件的结果');
   host.scrollTop = previousScroll;
 }
 actions.library = (id) => {
@@ -376,7 +412,7 @@ function picker(isItem, action) {
     const choices = list.filter((e) =>
       (isItem
         ? [e.name, category(e)]
-        : [e.name, e.id, stats(e).cost + '费', ...e.traits.map((id) => traits.get(id).name)]
+        : [e.name, costLabel(e.id), e.id, stats(e).cost + '费', ...e.traits.map((id) => traits.get(id).name)]
       )
         .join(' ')
         .toLowerCase()
@@ -446,7 +482,7 @@ function synergy() {
               heroes.get(m.id).traits.includes(tr.id) ||
               m.items.some((id) => items.get(id).trait_id === tr.id)
           );
-          const info = (tr.count_by_stars ? '按星级累计 · ' : '') + holders.map((m) => m.name).join('、');
+          const info = (tr.count_by_stars ? '按星级累计 · ' : '') + holders.map((m) => costLabel(m.id)).join('、');
           return `<button class="trait-row row ${tr.tier ? 'enabled' : ''}" ${act('filterTrait', tr.id)} title="${esc(info)}">
         <span class="trait-sign">${icon(symbols[tr.id % symbols.length], 16)}</span><span class="trait-count">${tr.count}</span>
         <b>${tr.name}</b><div class="levels">${levels.map((n) => `<span class="${n === tr.tier ? 'hit' : ''}">${n}</span>`).join('')}</div></button>`;
@@ -533,7 +569,7 @@ document.addEventListener('pointerdown', (e) => {
     y: e.clientY,
     value,
     isUnit,
-    name: heroes.get(isUnit ? unitAt(value).unit.hero : value).name,
+    name: costLabel(isUnit ? unitAt(value).unit.hero : value),
   };
 });
 document.addEventListener('pointermove', (e) => {
@@ -576,10 +612,10 @@ actions.preset = () =>
         (p, i) => `<button class="preset-row" ${act('loadPreset', i)}>
    ${icon('grid', 22)}<span><b>${p.name}</b><small>${p.request.board
      .slice(-2)
-     .map((u) => heroes.get(+u.hero)?.name || u.hero)
+     .map((u) => (heroes.has(+u.hero) ? costLabel(+u.hero) : u.hero))
      .join('、')} 对阵 ${p.request.opponent
      .slice(-2)
-     .map((u) => heroes.get(+u.hero)?.name || u.hero)
+     .map((u) => (heroes.has(+u.hero) ? costLabel(+u.hero) : u.hero))
      .join('、')}</small></span>${icon('next')}</button>`
       )
       .join('')}</div>`
@@ -588,37 +624,14 @@ actions.loadPreset = (value) => {
   const p = data.presets[+value];
   return loadFormation(p.request, p.name);
 };
-const augLabels = {
-  ascension: '飞升',
-  celestial_blessing: '星界赐福 I',
-  celestial_blessing_ii: '星界赐福 II',
-  celestial_blessing_iii: '星界赐福 III',
-  jeweled_lotus: '珠光莲花 I',
-  jeweled_lotus_ii: '珠光莲花 II',
-  electrocharge: '电火花 I',
-  electrocharge_ii: '电火花 II',
-  healing_orbs: '治疗法球 I',
-  healing_orbs_ii: '治疗法球 II',
-  makeshift_armor: '应急护甲 I',
-  makeshift_armor_ii: '应急护甲 II',
-  glass_cannon: '玻璃大炮 I',
-  glass_cannon_ii: '玻璃大炮 II',
-  cybernetic_implants: '源计划植入',
-  cybernetic_uplink: '源计划上行链路',
-  cursed_crown: '诅咒冠冕',
-  double_trouble: '好事成双',
-  solo_plate: '单人前排',
-  partial_ascension: '部分飞升',
-  boxing_lessons: '拳击课程',
-};
-const augName = (a) => (augLabels[a] ? augLabels[a] + ' · ' + a : a);
+const augName = (a) => formatAugmentLabel(a);
 function sideOptions(side) {
   const r = state.request,
     o = r[side + '_options'],
     tags = side === 'board' ? r.augments : r.opponent_augments;
   const augChoices = Object.fromEntries(
     [...data.augments]
-      .sort((a, b) => Number(!!augLabels[b]) - Number(!!augLabels[a]))
+      .sort((a, b) => augName(a).localeCompare(augName(b), 'zh-CN'))
       .map((a) => [a, augName(a)])
   );
   const choice = Object.fromEntries(

@@ -13,17 +13,30 @@ const HTML: &str = "text/html; charset=utf-8";
 
 fn page() -> String {
     include_str!("../../web/index.html")
-        .replace("/*__THEME__*/", include_str!("../../web/theme.css"))
+        .replace(
+            "/*__THEME__*/",
+            concat!(
+                include_str!("../../web/theme.css"),
+                "\n",
+                include_str!("../../web/round-view.css")
+            ),
+        )
         .replace(
             "/*__MODULES__*/",
             &[
+                include_str!("../../web/labels_zh.js"),
                 include_str!("../../web/shared.js"),
                 include_str!("../../web/vision.mjs"),
+                include_str!("../../web/opening-labels.mjs"),
+                include_str!("../../web/round-example.mjs"),
+                include_str!("../../web/round-grid.mjs"),
+                include_str!("../../web/round-data.mjs"),
                 include_str!("../../web/editor.js"),
                 include_str!("../../web/timed.js"),
                 include_str!("../../web/timeline.mjs"),
                 include_str!("../../web/playback.js"),
                 include_str!("../../web/linked.js"),
+                include_str!("../../web/media-drop.mjs"),
                 include_str!("../../web/studies.js"),
                 include_str!("../../web/labels.js"),
                 include_str!("../../web/capture.js"),
@@ -32,6 +45,7 @@ fn page() -> String {
                 include_str!("../../web/health.js"),
                 include_str!("../../web/optimize.js"),
                 include_str!("../../web/audit.js"),
+                include_str!("../../web/round-view.js"),
                 include_str!("../../web/app.js"),
             ]
             .join("\n"),

@@ -6,6 +6,7 @@ const tabs = [
   ['actual', '实战对照', 'target'],
 ];
 function renderPage() {
+  if (state.page !== 'actual') pauseDuel();
   $('#nav').innerHTML = tabs
     .map(([id, label, symbol]) =>
       btn(
@@ -36,6 +37,7 @@ function renderPage() {
   else renderActual();
 }
 async function go(page) {
+  pauseDuel();
   if (page !== 'actual') cancelScan();
   if (state.page === 'replay') pause();
   if (state.page === 'actual') evidence.node?.pause?.();
@@ -174,6 +176,35 @@ async function invoke(fn, ...args) {
     fail(err);
   }
 }
+// A single local clip can be opened from the editor, replay or a sample list.
+// Other dialogs may contain unsubmitted edits and must stay open.
+const dropHint = document.createElement('div');
+dropHint.className = 'media-drop-hint';
+function mediaDropBlocker() {
+  if (state.busy || !state.request) return '工作台正忙，请稍后再拖入';
+  if (scan.job) return '正在扫描，请先停止扫描或等待结束';
+  if (modal.open && !$('#archive-input', modal)) return '请先关闭当前弹窗，再拖入录像或截图';
+  return '';
+}
+function showMediaDrop(active) {
+  if (!active) return dropHint.remove();
+  const parent = modal.open ? modal : document.body;
+  if (dropHint.parentNode === parent) return;
+  const blocked = mediaDropBlocker();
+  dropHint.innerHTML = `${icon('upload', 28)}<b>${blocked || '松开以打开录像或截图'}</b>
+    <span>${blocked ? '当前内容会保留' : modal.open ? '多段同名样本可一起关联' : '在实战对照中打开 · 仅在本机读取'}</span>`;
+  parent.append(dropHint);
+}
+bindMediaDrop(window, showMediaDrop, (files) => {
+  const blocked = mediaDropBlocker();
+  if (blocked) return fail(Error(blocked));
+  if (!files.length) return fail(Error('请直接拖入文件，不能拖入文件夹'));
+  if (files.length > 1) {
+    if (modal.open) return invoke(associateClips, files);
+    return fail(Error('一次打开一个文件。批量关联请先打开「实战样本」'));
+  }
+  return invoke(selectLocalMedia, files[0]);
+});
 document.addEventListener('click', (e) => {
   if (ignoreClick) return;
   const el = e.target.closest('[data-act]');
@@ -197,7 +228,15 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     return invoke(actions[g.dataset.act], g.dataset.value, g, e);
   }
-  if (state.page === 'edit') {
+  if (state.page === 'actual' && $('#round-seek') && !e.target.closest('button')) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      invoke(actions.toggleRound);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      invoke(actions.stepRound, e.key === 'ArrowLeft' ? '-1' : '1');
+    }
+  } else if (state.page === 'edit') {
     if (e.key === 'Escape') {
       state.arm = state.move = null;
       stopDrag();
@@ -246,7 +285,11 @@ async function init() {
   await commit(p.request, { name: p.name, cell: preferredCell(p.request), record: false, reset: true });
 }
 async function openLanding() {
-  if (location.hash === '#samples') {
+  if (location.hash === '#actual') {
+    await go('actual');
+  } else if (location.hash === '#duel') {
+    await actions.roundExample();
+  } else if (location.hash === '#samples') {
     await go('actual');
     actions.observations();
   } else if (location.hash === '#calibration') {
