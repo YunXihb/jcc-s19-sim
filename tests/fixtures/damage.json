@@ -1,0 +1,41 @@
+{
+  "seed": 17,
+  "opening": {
+    "schema": "jcc-s19-sim/1",
+    "request": {"profile": "jcc-19.4", "seed": 17},
+    "tick_ms": 250
+  },
+  "duration_ms": 250,
+  "scores": [
+    {"actor": 0, "hp": 80, "hp_damage": 12, "shield_damage": 8, "taken_hp": 20, "absorbed": 0, "overkill": 4, "damage": 20},
+    {"actor": 1, "hp": 0, "hp_damage": 20, "shield_damage": 0, "taken_hp": 12, "absorbed": 8, "overkill": 0, "damage": 20}
+  ],
+  "replay": {
+    "frames": [
+      {"tick": 0, "actors": [
+        {"hp": 100, "max_hp": 100, "shield": 0, "hp_damage": 0, "absorbed": 0},
+        {"hp": 12, "max_hp": 100, "shield": 8, "hp_damage": 0, "absorbed": 0}
+      ]},
+      {"tick": 1, "actors": [
+        {"hp": 80, "max_hp": 100, "shield": 0, "hp_damage": 12, "absorbed": 0},
+        {"hp": 0, "max_hp": 100, "shield": 0, "hp_damage": 20, "absorbed": 8}
+      ]}
+    ],
+    "hits": [
+      {"tick": 1, "launched": 0, "source": 0, "target": 1, "trigger": "cast",
+        "school": "magic", "packet": 100, "before_defense": 100,
+        "resistance": 100, "reduction_pct": 0, "penetration_pct": 0, "effective_resistance": 100,
+        "durability_pct": 30, "durability_sources": {"trait_bonus": 20, "role": 10, "heartsteel": 0, "steadfast": 0, "visage": 0, "bramble": 0, "ability": 0},
+        "flat_block": 5, "alternative_damage": 31, "alternative_delta": 1, "after_defense": 30, "displayed": 30,
+        "hp_lost": 12, "absorbed": 8, "overkill": 4, "deferred": 3, "transferred": 3
+      },
+      {"tick": 1, "launched": 0, "source": 1, "target": 0, "trigger": "effect",
+        "school": "true", "packet": 20, "before_defense": 20,
+        "resistance": 0, "reduction_pct": 0, "penetration_pct": 0, "effective_resistance": 0,
+        "durability_pct": 0, "durability_sources": {"trait_bonus": 0, "role": 0, "heartsteel": 0, "steadfast": 0, "visage": 0, "bramble": 0, "ability": 0},
+        "flat_block": 0, "alternative_damage": 20, "alternative_delta": 0, "after_defense": 20, "displayed": 20,
+        "hp_lost": 20, "absorbed": 0, "overkill": 0
+      }
+    ]
+  }
+}
