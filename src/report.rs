@@ -168,11 +168,38 @@ impl Prepared {
         if has_gear(|g| matches!(g, Gear::Thief | Gear::RadiantThief)) {
             assumptions.push("秘法手套 / 光明版秘法手套在每局按随机种子抽取两件随机装备。");
         }
-        if has_gear(|g| g == Gear::Gambler) {
+        if self.teams.iter().any(|t| t.economy.gambler_omitted()) {
             assumptions.push("投机者之刃未传金币存款时按 0 金币计算额外攻速。");
         }
-        if has_gear(|g| g == Gear::CappaJuice) {
+        if self.teams.iter().any(|t| t.economy.gambler_explicit_zero()) {
+            assumptions.push("投机者之刃按显式传入的 0 金币计算，保留基础攻速。");
+        }
+        if self.teams.iter().any(|t| t.economy.gambler_capped()) {
+            assumptions.push(
+                "投机者之刃存款超过 30 金币，战斗额外攻速按 30 金币封顶计算（已保留原始存款值）。",
+            );
+        }
+        if self.teams.iter().any(|t| t.any_cappa_hats_omitted) {
             assumptions.push("帽子饮品按开局 0 层帽子计算。");
+        }
+        if self.teams.iter().any(|t| t.has_user_history) {
+            assumptions.push("已计入开局传入的强化历史计数、持有者标记与棋子个人层数。");
+        }
+        if self
+            .teams
+            .iter()
+            .any(|t| t.resolved_choices.has_experimental_choices())
+        {
+            assumptions.push("已接入合奏组合、娑娜客串乐队、大触打击乐分贝或作曲家稀有度条件；相关结算暂沿用校准模型，尚未经国服实战录像逐项验收。");
+        }
+        if self
+            .teams
+            .iter()
+            .any(|t| t.resolved_choices.unused_band_rarities())
+        {
+            assumptions.push(
+                "已传入作曲家商店稀有度 band_rarities，但对应阵营未上阵玛尔扎哈，当前不生效。",
+            );
         }
         Opening {
             schema: "jcc-s19-sim/1",
