@@ -509,3 +509,18 @@
 [2026-12-31T09:12:29Z] [SESSION-29] LOCK acquired (pid=34780)
 [2026-12-31T09:12:29Z] [SESSION-29] RELEASE [ART-02] agent=codex-local 已按用户指示直接复用原仓库 viewer/art.rs 逻辑内置 94 个棋子头像（web/portraits/ + src/studio/art.rs + --no-art），推送前释放原无图方案租约
 [2026-12-31T09:12:29Z] [SESSION-29] LOCK released
+[2026-12-31T09:18:24Z] [SESSION-30] LOCK acquired (pid=36280)
+[2026-12-31T09:18:24Z] [SESSION-30] Starting [REPLAY-02] agent=antigravity-wave1 base=8172bf2c4fe7a478d7e20b8d0642861914603ade 按棋子追踪索敌、法力和施法时间
+[2026-12-31T09:18:24Z] [SESSION-30] LOCK released
+[2026-12-31T09:25:38Z] [SESSION-30] LOCK acquired (pid=41870)
+[2026-12-31T09:25:38Z] [SESSION-30] CHECKPOINT [REPLAY-02] step=1/3 agent=antigravity-wave1 已在 web/timeline.mjs 构建逐实例时间轴引擎，生成帧派生索敌切换（lock/release）与法力曲线序列，明确标记被动无蓝条/未登场/阵亡不可观测区间及确定性同帧事件序（EVENT_ORDER） web/timeline.mjs,tests/timeline.test.mjs
+[2026-12-31T09:25:38Z] [SESSION-30] LOCK released
+[2026-12-31T09:25:38Z] [SESSION-30] LOCK acquired (pid=41885)
+[2026-12-31T09:25:38Z] [SESSION-30] CHECKPOINT [REPLAY-02] step=2/3 agent=antigravity-wave1 已按 PoroSight 一屏四区布局重构 web/playback.js、web/linked.js 与 web/theme.css：左栏双方全员血蓝/伤害排行切换、中栏圆形头像棋盘+全员索敌线+跳字、右栏选中详情+索敌跳转+单棋/全场事件流、底栏法力曲线+单棋/全场施法跳转+秒数直跳 web/playback.js,web/linked.js,web/theme.css
+[2026-12-31T09:25:38Z] [SESSION-30] LOCK released
+[2026-12-31T09:25:39Z] [SESSION-30] LOCK acquired (pid=41899)
+[2026-12-31T09:25:39Z] [SESSION-30] CHECKPOINT [REPLAY-02] step=3/3 agent=antigravity-wave1 已完成 tests/timeline.test.mjs（含录像联动、同名棋子不串跳、召唤物生灭、被动无蓝条与跳转/顺播一致校验，120 项 JS 测试全过）及桌面 1440×900 与窄屏 390×844 浏览器实测（零报错、无横向溢出） tests/timeline.test.mjs,web/playback.js,web/theme.css
+[2026-12-31T09:25:39Z] [SESSION-30] LOCK released
+[2026-12-31T09:26:12Z] [SESSION-30] LOCK acquired (pid=46627)
+[2026-12-31T09:26:12Z] [SESSION-30] Completed [REPLAY-02] agent=antigravity-wave1 proof=docs/evidence/REPLAY-02.json sha256=2ada9afc64e63f3bd002c483419b317722494db24762c37d1f3f0c045c6efac7 复用原仓库 PoroSight 一屏四区回放驾驶舱布局并完成 REPLAY-02：新增逐棋子目标/法力曲线/同帧事件序引擎、全员血蓝与伤害排行切换、全员索敌线、单棋/全场施法与事件切换及 120 项 JS 与浏览器双端实测，全量 12 项校验 passed
+[2026-12-31T09:26:12Z] [SESSION-30] LOCK released

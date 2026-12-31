@@ -4,8 +4,8 @@
   "session_config": {
     "concurrency_mode": "concurrent"
   },
-  "session_count": 29,
-  "last_session": "2026-12-31T09:12:29Z",
+  "session_count": 30,
+  "last_session": "2026-12-31T09:26:12Z",
   "tasks": [
     {
       "id": "BASE-01",
@@ -1087,14 +1087,54 @@
         "验证录像联动、同名和召唤物场景，比较跳转与顺播的状态"
       ],
       "acceptance": "同一实例同一帧的目标、血蓝与事件一致。选中棋子后跳转不会误跳另一名棋子。",
-      "status": "pending",
-      "attempts": 1,
-      "checkpoints": [],
-      "started_at": "2026-12-31T08:52:57Z",
-      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
-      "session": 28,
+      "status": "completed",
+      "attempts": 2,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 web/timeline.mjs 构建逐实例时间轴引擎，生成帧派生索敌切换（lock/release）与法力曲线序列，明确标记被动无蓝条/未登场/阵亡不可观测区间及确定性同帧事件序（EVENT_ORDER）",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T09:25:38Z",
+          "evidence": [
+            "web/timeline.mjs",
+            "tests/timeline.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已按 PoroSight 一屏四区布局重构 web/playback.js、web/linked.js 与 web/theme.css：左栏双方全员血蓝/伤害排行切换、中栏圆形头像棋盘+全员索敌线+跳字、右栏选中详情+索敌跳转+单棋/全场事件流、底栏法力曲线+单棋/全场施法跳转+秒数直跳",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T09:25:38Z",
+          "evidence": [
+            "web/playback.js",
+            "web/linked.js",
+            "web/theme.css"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已完成 tests/timeline.test.mjs（含录像联动、同名棋子不串跳、召唤物生灭、被动无蓝条与跳转/顺播一致校验，120 项 JS 测试全过）及桌面 1440×900 与窄屏 390×844 浏览器实测（零报错、无横向溢出）",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T09:25:39Z",
+          "evidence": [
+            "tests/timeline.test.mjs",
+            "web/playback.js",
+            "web/theme.css"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T09:18:24Z",
+      "started_at_commit": "8172bf2c4fe7a478d7e20b8d0642861914603ade",
+      "session": 30,
       "handoff": "尚未落盘代码，推送前释放租约以解除 UI-02 路径占用",
-      "hold": false
+      "completed_at": "2026-12-31T09:26:12Z",
+      "completed_by": "antigravity-wave1",
+      "result": "复用原仓库 PoroSight 一屏四区回放驾驶舱布局并完成 REPLAY-02：新增逐棋子目标/法力曲线/同帧事件序引擎、全员血蓝与伤害排行切换、全员索敌线、单棋/全场施法与事件切换及 120 项 JS 与浏览器双端实测，全量 12 项校验 passed",
+      "report": "docs/evidence/REPLAY-02.json",
+      "report_sha256": "e40a30953f6fd67a141dc4fd0917494e594198b2d0059a3b577668ea0bba78ac"
     },
     {
       "id": "OPT-01",
