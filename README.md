@@ -4,6 +4,21 @@
 
 **目前适合做机制实验和复盘。** 已用 5 场公开录播的 11 个片段检查识别，记录 27 个独立对战回合，其中 4 个普通开局和 1 个中途穿装案例可直接复测。现有数据不足以估计手游预测准确率。索敌、行走、施法时序和部分技能仍依赖上游 TFT 数值模型。详见[数值复核与录播实测](docs/校准与实测.md)和[引擎验收](docs/引擎验收.md)。
 
+## 只把录像转成网格动图
+
+工作台启动后，打开[录像转动图](http://127.0.0.1:19719/grid)，或在「实战对照」选择「录像转网格动图」。拖入横屏录像，选择回合，点「下载 GIF 动图」。可以直接查看棋子的走位、血量和法力，无需填写阵容。也可以先试[内置 2-1 数值回合](http://127.0.0.1:19719/grid#demo)。
+
+页面已复用原仓库 [viewer/portraits](web/portraits/NOTICE.md) 内置全部 94 个棋子头像（编译时按国服英雄 ID 嵌入，2-1 示例开箱即显示）；点右上角「图标库」可导入本机目录、ZIP 或图片覆盖头像，或补齐装备、羁绊与强化图标。点棋子名校对身份，点头像单独换图，未识别棋子缺图时尝试从本次录像截取。
+
+也可以用 Node.js 在本地生成独立页面，双击生成的 `out/grid/index.html` 即可使用（加 `--no-art` 可生成不含内置头像的纯文本版）。它可以离线运行，转换期间不会请求推演接口。
+
+```sh
+node tools/build_grid_converter.mjs
+node tools/build_grid_converter.mjs out/grid/index.html --no-art
+```
+
+[操作和读数说明](docs/录像对照.md)列出了短片、遮挡、蓝量缺失和头像导出的处理方式。
+
 ## 开发与协作
 
 [项目目标](docs/项目目标.md) · [任务看板](docs/任务看板.md) · [测试计划](docs/测试计划.md) · [决策记录](docs/decisions/README.md) · [多 Agent 协作](docs/多Agent协作.md)
@@ -137,6 +152,6 @@ node tools/check_recordings.mjs
 python3 tools/compare_calibration.py > out/calibration-check.json
 ```
 
-可选的 `python3 tools/catalog.py --check` 会联网核对[腾讯图鉴](https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.4-S20/chess.js)。已有同一版原始文件时，使用 `--source-dir 路径 --check` 离线核对，目录需要包含 `chess.js`、`job.js`、`race.js` 和 `equip.js`。省略 `--check` 会重建两份数值文件。更换版本需重新核实形态编号和技能分支。
+可选的 `python3 tools/catalog.py --check` 会联网核对[腾讯图鉴](https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.4-S20/chess.js)。已有同一版原始文件时，使用 `--source-dir 路径 --check` 离线核对，目录需要包含 `chess.js`、`job.js`、`race.js` 和 `equip.js`。省略 `--check` 会重建两份数值文件。更换版本需重新核实形态编号和技能分支。新补丁先用 [版本差异核对工具](docs/19.2e版本核对.md)，不会自动覆盖历史规则。
 
-上游出处及许可见 [UPSTREAM.md](crates/s19-core/UPSTREAM.md) 和 [Apache-2.0](crates/s19-core/LICENSE)。本仓库未引入原版角色美术、音频或客户端文件。
+上游出处及许可见 [UPSTREAM.md](crates/s19-core/UPSTREAM.md) 和 [Apache-2.0](crates/s19-core/LICENSE)。内置的 94 张棋子头像及其来源见[头像说明](web/portraits/NOTICE.md)。仓库不包含游戏音频或客户端文件。

@@ -1,0 +1,545 @@
+{
+  "schema": "jcc-damage-fixture/1",
+  "description": "QA-01 独立伤害核算最小夹具：包含手工验算的 11 笔全机制快照，以及用于双规则全场复核的实跑场景。",
+  "replay_snapshot": {
+    "opening": {
+      "schema": "jcc-s19-sim/1",
+      "tick_ms": 250,
+      "request": {
+        "profile": "jcc-19.4",
+        "seed": 42
+      }
+    },
+    "seed": 42,
+    "outcome": "board",
+    "duration_ms": 1250,
+    "scores": [
+      {
+        "actor": 0,
+        "side": "board",
+        "name": "凯南",
+        "hp": 927,
+        "damage": 197,
+        "hp_damage": 167,
+        "shield_damage": 30,
+        "taken_hp": 73,
+        "absorbed": 0,
+        "overkill": 15,
+        "casts": 1,
+        "first_cast_ms": 750
+      },
+      {
+        "actor": 1,
+        "side": "board",
+        "name": "伊芙琳",
+        "hp": 970,
+        "damage": 163,
+        "hp_damage": 153,
+        "shield_damage": 10,
+        "taken_hp": 30,
+        "absorbed": 0,
+        "overkill": 0,
+        "casts": 1,
+        "first_cast_ms": 250
+      },
+      {
+        "actor": 2,
+        "side": "opponent",
+        "name": "梅尔",
+        "hp": 0,
+        "damage": 102,
+        "hp_damage": 102,
+        "shield_damage": 0,
+        "taken_hp": 148,
+        "absorbed": 40,
+        "overkill": 0,
+        "casts": 0,
+        "first_cast_ms": null
+      },
+      {
+        "actor": 3,
+        "side": "opponent",
+        "name": "芮尔",
+        "hp": 0,
+        "damage": 1,
+        "hp_damage": 1,
+        "shield_damage": 0,
+        "taken_hp": 172,
+        "absorbed": 0,
+        "overkill": 0,
+        "casts": 0,
+        "first_cast_ms": null
+      }
+    ],
+    "summons": [],
+    "replay": {
+      "equipment": [],
+      "frames": [
+        {
+          "tick": 0,
+          "actors": [
+            {"cell": 28, "hp": 1000, "max_hp": 1000, "mana": 0, "mana_cap": 60, "shield": 0, "target": 2, "action": "idle", "hp_damage": 0, "absorbed": 0},
+            {"cell": 29, "hp": 1000, "max_hp": 1000, "mana": 0, "mana_cap": 50, "shield": 0, "target": 3, "action": "idle", "hp_damage": 0, "absorbed": 0},
+            {"cell": 21, "hp": 148, "max_hp": 148, "mana": 0, "mana_cap": 60, "shield": 40, "target": 0, "action": "idle", "hp_damage": 0, "absorbed": 0},
+            {"cell": 22, "hp": 172, "max_hp": 172, "mana": 0, "mana_cap": 60, "shield": 0, "target": 0, "action": "idle", "hp_damage": 0, "absorbed": 0}
+          ]
+        },
+        {
+          "tick": 1,
+          "actors": [
+            {"cell": 28, "hp": 1000, "max_hp": 1000, "mana": 10, "mana_cap": 60, "shield": 0, "target": 2, "action": "attack", "hp_damage": 52, "absorbed": 0},
+            {"cell": 29, "hp": 1000, "max_hp": 1000, "mana": 0, "mana_cap": 50, "shield": 0, "target": 3, "action": "cast", "hp_damage": 90, "absorbed": 0},
+            {"cell": 21, "hp": 96, "max_hp": 148, "mana": 10, "mana_cap": 60, "shield": 10, "target": 0, "action": "idle", "hp_damage": 0, "absorbed": 30},
+            {"cell": 22, "hp": 82, "max_hp": 172, "mana": 10, "mana_cap": 60, "shield": 0, "target": 0, "action": "idle", "hp_damage": 0, "absorbed": 0}
+          ]
+        },
+        {
+          "tick": 2,
+          "actors": [
+            {"cell": 28, "hp": 951, "max_hp": 1000, "mana": 20, "mana_cap": 60, "shield": 0, "target": 2, "action": "idle", "hp_damage": 52, "absorbed": 0},
+            {"cell": 29, "hp": 1000, "max_hp": 1000, "mana": 10, "mana_cap": 50, "shield": 0, "target": 3, "action": "idle", "hp_damage": 120, "absorbed": 0},
+            {"cell": 21, "hp": 66, "max_hp": 148, "mana": 20, "mana_cap": 60, "shield": 0, "target": 0, "action": "attack", "hp_damage": 48, "absorbed": 40},
+            {"cell": 22, "hp": 82, "max_hp": 172, "mana": 20, "mana_cap": 60, "shield": 0, "target": 0, "action": "idle", "hp_damage": 1, "absorbed": 0}
+          ]
+        },
+        {
+          "tick": 3,
+          "actors": [
+            {"cell": 28, "hp": 951, "max_hp": 1000, "mana": 0, "mana_cap": 60, "shield": 0, "target": 2, "action": "cast", "hp_damage": 73, "absorbed": 0},
+            {"cell": 29, "hp": 970, "max_hp": 1000, "mana": 20, "mana_cap": 50, "shield": 0, "target": 3, "action": "idle", "hp_damage": 120, "absorbed": 0},
+            {"cell": 21, "hp": 45, "max_hp": 148, "mana": 30, "mana_cap": 60, "shield": 0, "target": 1, "action": "attack", "hp_damage": 78, "absorbed": 40},
+            {"cell": 22, "hp": 82, "max_hp": 172, "mana": 20, "mana_cap": 60, "shield": 0, "target": 0, "action": "idle", "hp_damage": 1, "absorbed": 0}
+          ]
+        },
+        {
+          "tick": 4,
+          "actors": [
+            {"cell": 28, "hp": 927, "max_hp": 1000, "mana": 10, "mana_cap": 60, "shield": 0, "target": 2, "action": "idle", "hp_damage": 122, "absorbed": 0},
+            {"cell": 29, "hp": 970, "max_hp": 1000, "mana": 30, "mana_cap": 50, "shield": 0, "target": 3, "action": "idle", "hp_damage": 120, "absorbed": 0},
+            {"cell": 21, "hp": 45, "max_hp": 148, "mana": 40, "mana_cap": 60, "shield": 0, "target": 0, "action": "attack", "hp_damage": 102, "absorbed": 40},
+            {"cell": 22, "hp": 33, "max_hp": 172, "mana": 30, "mana_cap": 60, "shield": 0, "target": 0, "action": "idle", "hp_damage": 1, "absorbed": 0}
+          ]
+        },
+        {
+          "tick": 5,
+          "actors": [
+            {"cell": 28, "hp": 927, "max_hp": 1000, "mana": 20, "mana_cap": 60, "shield": 0, "target": 2, "action": "attack", "hp_damage": 167, "absorbed": 0},
+            {"cell": 29, "hp": 970, "max_hp": 1000, "mana": 40, "mana_cap": 50, "shield": 0, "target": 3, "action": "idle", "hp_damage": 153, "absorbed": 0},
+            {"cell": 21, "hp": 0, "max_hp": 148, "mana": 40, "mana_cap": 60, "shield": 0, "target": null, "action": "dead", "hp_damage": 102, "absorbed": 40},
+            {"cell": 22, "hp": 0, "max_hp": 172, "mana": 30, "mana_cap": 60, "shield": 0, "target": null, "action": "dead", "hp_damage": 1, "absorbed": 0}
+          ]
+        }
+      ],
+      "movements": [],
+      "stuns": [],
+      "attacks": [],
+      "casts": [],
+      "hits": [
+        {
+          "launched": 1,
+          "tick": 1,
+          "source": 0,
+          "target": 2,
+          "trigger": "attack",
+          "displayed": 82,
+          "absorbed": 30,
+          "hp_lost": 52,
+          "overkill": 0,
+          "school": "physical",
+          "packet": 120,
+          "before_defense": 120,
+          "resistance": 100,
+          "reduction_pct": 30,
+          "penetration_pct": 35,
+          "effective_resistance": 45.5,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 82,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 82
+        },
+        {
+          "launched": 1,
+          "tick": 1,
+          "source": 1,
+          "target": 3,
+          "trigger": "cast",
+          "displayed": 90,
+          "absorbed": 0,
+          "hp_lost": 90,
+          "overkill": 0,
+          "school": "magic",
+          "packet": 200,
+          "before_defense": 210,
+          "before_defense_fraction_1e6": 500000,
+          "resistance": 50,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 50.0,
+          "durability_pct": 35,
+          "trait_bonus_fraction_1e4": 3250,
+          "durability_sources": {
+            "trait_bonus": 15,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 10,
+            "visage": 10,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 96,
+          "alternative_delta": 6,
+          "flat_block": 0,
+          "after_defense": 90
+        },
+        {
+          "launched": 2,
+          "tick": 2,
+          "source": 2,
+          "target": 0,
+          "trigger": "attack",
+          "displayed": 48,
+          "absorbed": 0,
+          "hp_lost": 48,
+          "overkill": 0,
+          "school": "physical",
+          "packet": 100,
+          "before_defense": 100,
+          "resistance": 60,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 60.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 48,
+          "alternative_delta": 0,
+          "flat_block": 14,
+          "after_defense": 48
+        },
+        {
+          "launched": 2,
+          "tick": 2,
+          "source": 3,
+          "target": 0,
+          "trigger": "effect",
+          "displayed": 1,
+          "absorbed": 0,
+          "hp_lost": 1,
+          "overkill": 0,
+          "school": "magic",
+          "packet": 20,
+          "before_defense": 20,
+          "resistance": 50,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 50.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 1,
+          "alternative_delta": 0,
+          "flat_block": 25,
+          "after_defense": 1
+        },
+        {
+          "launched": 2,
+          "tick": 2,
+          "source": 1,
+          "target": 2,
+          "trigger": "effect",
+          "displayed": 40,
+          "absorbed": 10,
+          "hp_lost": 30,
+          "overkill": 0,
+          "school": "true",
+          "packet": 40,
+          "before_defense": 40,
+          "resistance": 0,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 0.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 40,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 40
+        },
+        {
+          "launched": 3,
+          "tick": 3,
+          "source": 2,
+          "target": 1,
+          "trigger": "attack",
+          "displayed": 50,
+          "absorbed": 0,
+          "hp_lost": 30,
+          "overkill": 0,
+          "school": "physical",
+          "packet": 80,
+          "before_defense": 80,
+          "resistance": 60,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 60.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 50,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 50,
+          "deferred": 20
+        },
+        {
+          "launched": 3,
+          "tick": 3,
+          "source": 0,
+          "target": 2,
+          "trigger": "cast",
+          "displayed": 70,
+          "absorbed": 0,
+          "hp_lost": 21,
+          "overkill": 0,
+          "school": "magic",
+          "packet": 105,
+          "before_defense": 105,
+          "resistance": 50,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 50.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 70,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 70,
+          "transferred": 49
+        },
+        {
+          "launched": 3,
+          "tick": 4,
+          "source": 0,
+          "target": 3,
+          "trigger": "effect",
+          "displayed": 49,
+          "absorbed": 0,
+          "hp_lost": 49,
+          "overkill": 0,
+          "school": "true",
+          "packet": 49,
+          "before_defense": 49,
+          "resistance": 0,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 0.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 49,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 49
+        },
+        {
+          "launched": 4,
+          "tick": 4,
+          "source": 2,
+          "target": 0,
+          "trigger": "attack",
+          "displayed": 24,
+          "absorbed": 0,
+          "hp_lost": 24,
+          "overkill": 0,
+          "school": "physical",
+          "packet": 90,
+          "before_defense": 90,
+          "resistance": 50,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 50.0,
+          "durability_pct": 60,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0,
+            "augment": 60
+          },
+          "alternative_damage": 24,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 24,
+          "redirected_from": 1
+        },
+        {
+          "launched": 5,
+          "tick": 5,
+          "source": 0,
+          "target": 2,
+          "trigger": "attack",
+          "displayed": 60,
+          "absorbed": 0,
+          "hp_lost": 45,
+          "overkill": 15,
+          "school": "physical",
+          "packet": 90,
+          "before_defense": 90,
+          "resistance": 50,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 50.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 60,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 60
+        },
+        {
+          "launched": 5,
+          "tick": 5,
+          "source": 1,
+          "target": 3,
+          "trigger": "effect",
+          "displayed": 33,
+          "absorbed": 0,
+          "hp_lost": 33,
+          "overkill": 0,
+          "school": "true",
+          "packet": 33,
+          "before_defense": 33,
+          "resistance": 0,
+          "reduction_pct": 0,
+          "penetration_pct": 0,
+          "effective_resistance": 0.0,
+          "durability_pct": 0,
+          "durability_sources": {
+            "trait_bonus": 0,
+            "role": 0,
+            "heartsteel": 0,
+            "steadfast": 0,
+            "visage": 0,
+            "bramble": 0,
+            "ability": 0
+          },
+          "alternative_damage": 33,
+          "alternative_delta": 0,
+          "flat_block": 0,
+          "after_defense": 33
+        }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "duel",
+      "request_file": "examples/duel.json",
+      "seeds": [0]
+    },
+    {
+      "id": "8v8",
+      "request_file": "examples/8v8.json",
+      "seeds": [0, 7]
+    },
+    {
+      "id": "observed_timed",
+      "request_file": "examples/observed-timed.json",
+      "extract_request_key": true,
+      "seeds": [0]
+    },
+    {
+      "id": "full_mechanisms",
+      "seeds": [0],
+      "request": {
+        "round": "4-1",
+        "star": 2,
+        "board": [
+          {"hero": "莉莉娅", "at": "A4", "items": [2040, 2025, 2027]},
+          {"hero": 4561, "at": "A3", "items": [6054]},
+          {"hero": 3556, "at": "A5", "items": [2011]},
+          {"hero": "妮蔻", "at": "A2"},
+          {"hero": "璐璐", "at": "D1"},
+          {"hero": "萨勒芬妮", "at": "D2"},
+          {"hero": 5561, "at": "D6"},
+          {"hero": "阿狸", "at": "D7", "items": ["珠光护手"]}
+        ],
+        "opponent": [
+          {"hero": 1554, "at": "A4", "items": [2040, 2027]},
+          {"hero": "布隆", "at": "A3"},
+          {"hero": "艾克", "at": "A5"},
+          {"hero": "凯南", "at": "A2"},
+          {"hero": "伊泽瑞尔", "at": "D1", "items": [2037]},
+          {"hero": "霞", "at": "D2"},
+          {"hero": "赛娜", "at": "D6"},
+          {"hero": "烬", "at": "D7", "items": ["无尽之刃"]}
+        ]
+      }
+    }
+  ]
+}

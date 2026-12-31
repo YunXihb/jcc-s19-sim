@@ -66,7 +66,8 @@ const unitAt = (cell) => {
   const index = state.request[t.side].findIndex((u) => u.at === t.at);
   return { t, index, side: t.side, unit: state.request[t.side][index] };
 };
-const allUnits = (opening) => [...opening.board, ...opening.opponent];
+const allUnits = (opening) =>
+  [...opening.board, ...opening.opponent].map((m) => ({ ...m, name: memberDisplayName(m) }));
 const stats = (hero, profile = state.request.profile) => data.stats[profile][hero.key];
 const readable = (e) =>
   (e?.message || String(e)).replace(/^board – /, '我方 · ').replace(/^opponent – /, '对方 · ');
@@ -76,6 +77,7 @@ const iconPaths = {
   film: 'M4 3h16v18H4zM4 8h3m10 0h3M4 16h3m10 0h3M7 3v18m10-18v18M7 12h10',
   compare: 'M4 20V9m5 11V4m6 16v-7m5 7V6M2 20h20',
   target: 'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+  art: 'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 18l6-5 3 2 4-5 4 5M11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   folder: 'M2.5 7V4h7l2 2h10v14h-19V7Zm0 2h19',
   save: 'M5 3h12l4 4v14H3V3zM8 3v6h8V3m-9 18v-8h10v8',
   upload: 'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
@@ -248,26 +250,43 @@ function numberField(id, min, max, label, optional = false, integer = true) {
     throw Error(`${label}请输入 ${min} 至 ${max} ${integer ? '的整数' : '的数值'}`);
   return v;
 }
+function memberDisplayName(member) {
+  return formatMemberLabel(member, heroes, traits);
+}
 function memberLabel(member) {
-  return `${member.name} · ${member.at}`;
+  return `${memberDisplayName(member)} · ${member.at}`;
 }
 function actorLabel(m) {
   return `${team[m.side]} ${memberLabel(m)}`;
 }
 function describe(request) {
-  return `${request.board.length}v${request.opponent.length} · ${profiles[request.profile]} · ${request.round}`;
+  return `${request.board.length}v${request.opponent.length} · ${profiles[request.profile] ?? request.profile} · ${request.round}`;
 }
 function nameWithSide(m) {
-  return `<span class="${m.side}">${esc(m.name)}</span>`;
+  return `<span class="${m.side}">${esc(memberDisplayName(m))}</span>`;
 }
 function empty(text) {
   return `<div class="empty">${esc(text)}</div>`;
 }
+const artLibrary = LocalIcons.create(IconCatalog);
+if (typeof bundledPortraits !== 'undefined' && Array.isArray(bundledPortraits)) {
+  artLibrary.loadBundled(bundledPortraits, () => {}, { decode: false });
+}
+function artTag(kind, id, fallback = '') {
+  const uri = artLibrary.uri(kind, id);
+  return uri ? `<img class="local-art" src="${uri}" alt="" draggable="false">` : fallback;
+}
+function boardPortrait(id) {
+  const uri = artLibrary.uri('hero', id);
+  return uri
+    ? `<g clip-path="url(#portrait-clip)"><image href="${uri}" x="-35" y="-35" width="70" height="70"/>
+    <path class="portrait-foot" d="M-36 6h72v34h-72Z"/></g>`
+    : '';
+}
 function badge(hero, profile) {
   const s = stats(hero, profile);
-  return `<span class="badge cost-${s.cost}" title="${s.cost} 费 · ${s.role}">${icon(roles[s.role], 20)}</span>`;
+  return `<span class="badge cost-${s.cost}" title="${s.cost} 费 · ${s.role}">${artTag('hero', hero.id, icon(roles[s.role], 20))}</span>`;
 }
 function costLabel(id) {
-  const h = heroes.get(id);
-  return h.name === '阿卡丽' ? h.name + ' · ' + traits.get(h.traits.find((t) => t >= 500))?.name : h.name;
+  return formatHeroLabel(id, heroes, traits);
 }
