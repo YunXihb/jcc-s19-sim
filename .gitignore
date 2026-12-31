@@ -5,3 +5,8 @@
 .env.*
 __pycache__/
 *.pyc
+/output/playwright/
+
+# Local recovery copy of the shared task state
+/harness-tasks.json.bak
+/harness-tasks.json.tmp

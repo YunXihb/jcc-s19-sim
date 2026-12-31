@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use ruleset-selected Shyvana dragon HP bonus.
 //! Alternate 19.1C stat sheets are applied *before* equipment and auras.
 //! This is a per-copy selection. Never replace the global roster entry.
 use super::{Augment, Gear, Model};
@@ -169,7 +170,7 @@ impl Unit {
             return;
         }
         f.dragon = Some(self.attacks);
-        let increase = [250, 450, 3000][z];
+        let increase = self.ruleset.shyvana_dragon_hp()[z];
         self.max += increase;
         self.hp += increase;
         self.tempo += crate::unit::round(self.stats().speed * [150, 150, 250][z]);

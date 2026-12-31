@@ -643,6 +643,7 @@ impl Fight {
         }
         let result = super::defense::Impact {
             model: self.model,
+            kennen_block: self.tuning.kennen_block,
             tick: t,
             overtime: self.ot,
             aura,
@@ -808,7 +809,7 @@ impl Fight {
         if actual > 0 {
             u.victims |= 1 << j;
             if v.key == 38 && v.hp > 0 {
-                let pool = actual * 30 / 100;
+                let pool = actual * v.ruleset.ekko_rewind_pct() / 100;
                 for k in 1..=4 {
                     v.rewind
                         .push((t + k * 4, pool * k / 4 - pool * (k - 1) / 4))
@@ -837,7 +838,7 @@ impl Fight {
                 if v.resist <= 0 {
                     u.gain(200, t);
                 } else {
-                    v.resist = (v.resist - 3).max(0);
+                    v.resist = (v.resist - u.ruleset.blighting_jewel_shred()).max(0);
                 }
             }
         }

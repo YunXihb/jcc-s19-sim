@@ -1,0 +1,16 @@
+{
+  "request": {
+    "profile": "jcc-19.4",
+    "seed": 0,
+    "board": [{"hero":"亚索","at":"A4","star":2}],
+    "opponent": [{"hero":"布隆","at":"A4","star":2}]
+  },
+  "runs": 1,
+  "actual": {
+    "outcome": "board",
+    "duration_ms": 18750,
+    "units": [
+      {"actor":0, "first_attack_target":1, "first_cast_ms":2750, "damage":2503}
+    ]
+  }
+}

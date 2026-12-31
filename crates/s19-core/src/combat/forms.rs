@@ -93,8 +93,9 @@ impl Fight {
         u.study.get_or_insert_with(Default::default).cougar = cougar;
         if cougar {
             let count = [4, 4, 99][z];
-            let initial = u.magic_packet([150, 225, 2000][z], crit);
-            let gain = [40, 40, 75][z];
+            let (base, gains) = u.ruleset.nidalee_cougar();
+            let initial = u.magic_packet(base[z], crit);
+            let gain = gains[z];
             let window = (u.stats().action_lock - delay).max(1);
             let mut order = foes.to_vec();
             order.sort_by_key(|&k| (self.dist(j, k), self.units[k].tie));
@@ -114,8 +115,9 @@ impl Fight {
                 );
             }
         } else {
-            u.heal(u.magic_packet([350, 525, 2000][z], false), self.now);
-            let spear = u.magic_packet([360, 540, 3000][z], crit);
+            let (heals, spears) = u.ruleset.nidalee_human();
+            u.heal(u.magic_packet(heals[z], false), self.now);
+            let spear = u.magic_packet(spears[z], crit);
             let petals = u.magic_packet([80, 120, 500][z], crit);
             self.queue(Hit::new(i, j, spear, true), delay);
             // Choose three surrounding hexes in a consistent local rotation.

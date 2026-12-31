@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use the selected minion attack coefficients.
 //! Effects with separate impact packets in the five-cost and quest pool.
 use super::{hits::Allocation, *};
 use crate::unit::mul_div;
@@ -91,7 +92,7 @@ impl Fight {
             }
             90 => {
                 let spell = scale(mul_div([650, 1000, 3000][z], p, 100));
-                let hit = scale(u.mixed([35, 55, 250, 0], [0; 4]));
+                let hit = scale(u.mixed(u.ruleset.baron_minion_hit(), [0; 4]));
                 for (physical, raw) in [(true, power), (false, spell)] {
                     self.queue(
                         Hit {

@@ -29,6 +29,10 @@ fn strict_input_rejects_silent_fallbacks() {
         json!({"board":[{"hero":4567,"at":"A1","items":[2001,2038,1003,2006]}]}),
         json!({"board":[{"hero":4567,"at":"A1","items":[12345]}]}),
         json!({"board":[{"hero":4567,"at":"A1","items":[2001,2059]}]}),
+        json!({"board":[{"hero":"亚索","at":"A1","items":["秘法手套","无尽之刃"]}]}),
+        json!({"board":[{"hero":"亚索","at":"A1","items":["光明版秘法手套","无尽之刃"]}]}),
+        json!({"board":[{"hero":"亚索","at":"A1","items":["巴德的旅者号角"]}]}),
+        json!({"board":[{"hero":"亚索","at":"A1","items":["异兽绘卷"]}]}),
         json!({"round":"4-4"}),
         json!({"star":0}),
         json!({"seed":-1}),
@@ -68,7 +72,7 @@ fn membership_and_equipment_mapping_cover_the_pinned_catalog() {
             CATALOG.items.len(),
             CATALOG.traits.len()
         ),
-        (94, 99, 49)
+        (94, 139, 49)
     );
     let mut ids = BTreeSet::new();
     for (key, h) in CATALOG.heroes.iter().enumerate() {
@@ -128,7 +132,15 @@ fn every_item_can_be_applied_to_a_compatible_holder() {
         let h = CATALOG
             .heroes
             .iter()
-            .find(|h| !item.trait_id.is_some_and(|i| h.traits.contains(&i)))
+            .find(|h| {
+                if item.id == 9481 {
+                    h.key == 34
+                } else if item.id == 9475 {
+                    h.traits.contains(&503)
+                } else {
+                    !item.trait_id.is_some_and(|i| h.traits.contains(&i))
+                }
+            })
             .unwrap();
         let mut r = duel();
         r.board[0].hero = Reference::Id(h.id);
@@ -136,6 +148,30 @@ fn every_item_can_be_applied_to_a_compatible_holder() {
         let p = r.prepare().unwrap_or_else(|e| panic!("{} {e}", item.name));
         let out = p.simulate(2, false).unwrap();
         assert_eq!(out.opening.board[0].items, [item.id]);
+    }
+}
+
+#[test]
+fn thief_gloves_are_deterministic_and_swap_symmetric() {
+    for item_name in ["秘法手套", "光明版秘法手套"] {
+        let mut r = req(include_str!("../examples/2v2.json"));
+        r.board[0].items = vec![Reference::Text(item_name.into())];
+        let p = r.prepare().unwrap();
+        let a = p.simulate(7, true).unwrap();
+        let b = p.simulate(7, false).unwrap();
+        assert_eq!(a.outcome, b.outcome);
+        assert_eq!(a.scores, b.scores);
+        assert!(a.opening.assumptions.iter().any(|s| s.contains("秘法手套")));
+
+        let mut swapped = r.clone();
+        swapped.swap_sides();
+        let ps = swapped.prepare().unwrap();
+        let s = ps.simulate(7, false).unwrap();
+        assert_eq!(a.duration_ms, s.duration_ms);
+        assert_eq!(
+            (a.scores[0].damage, a.scores[1].damage),
+            (s.scores[2].damage, s.scores[3].damage)
+        );
     }
 }
 
@@ -269,4 +305,96 @@ fn paired_batches_use_matching_seeds_and_reject_wraparound() {
     assert!(b.sample(1).is_ok());
     assert!(b.sample(2).is_err());
     assert!(a.compare(&b, 2).is_err());
+}
+
+#[test]
+fn thief_gloves_preserve_swap_symmetry_with_asymmetric_augments() {
+    let mut r = req(
+        r#"{"board":[{"hero":"亚索","at":"A4","items":["秘法手套"]}],
+            "opponent":[{"hero":"亚索","at":"A4","items":["秘法手套"]}],
+            "augments":["ascension"],"opponent_augments":[]}"#,
+    );
+    let p1 = r.prepare().unwrap();
+    let a = p1.simulate(11, false).unwrap();
+    r.swap_sides();
+    let p2 = r.prepare().unwrap();
+    let s = p2.simulate(11, false).unwrap();
+    assert_eq!(a.duration_ms, s.duration_ms);
+    assert_eq!(
+        (a.scores[0].damage, a.scores[1].damage),
+        (s.scores[1].damage, s.scores[0].damage)
+    );
+}
+
+#[test]
+fn thief_gloves_hero_augment_selection_uses_expanded_slot_count() {
+    let r = req(r#"{"board":[
+                {"hero":"奥拉夫","at":"A1","items":["无尽之刃","珠光护手"]},
+                {"hero":"奥拉夫","at":"A2","items":["秘法手套"]}
+            ],
+            "opponent":[{"hero":"布隆","at":"A4"}],
+            "augments":["axe_crescendo"]}"#);
+    let p = r.prepare().unwrap();
+    let rep = p.simulate(0, true).unwrap();
+    let f0 = &rep.replay.unwrap().frames[0];
+    // Expanded Thief's Gloves counts as 3 items > 2 items, so Olaf at A2 (actor 1) gets cap=50.
+    assert_eq!((f0.actors[0].mana_cap, f0.actors[1].mana_cap), (0, 50));
+}
+
+#[test]
+fn jcc_19_4_item_trait_and_skill_overrides_apply_only_under_jcc_profile() {
+    let frame0 = |mut r: Request, profile: Ruleset| {
+        r.profile = profile;
+        r.prepare()
+            .unwrap()
+            .simulate(0, true)
+            .unwrap()
+            .replay
+            .unwrap()
+            .frames
+            .into_iter()
+            .next()
+            .unwrap()
+    };
+
+    // K/DA (5) shield: 8% in JCC 19.4 vs 12% in TFT 19.1C (Ahri actor 7, backline, 1530 HP).
+    let eight = req(include_str!("../examples/8v8.json"));
+    let jcc_f0 = frame0(eight.clone(), Ruleset::Jcc);
+    let tft_f0 = frame0(eight, Ruleset::Tft);
+    assert_eq!(
+        (jcc_f0.actors[7].shield, tft_f0.actors[7].shield),
+        (122, 183)
+    );
+
+    // Item base stats & Dragon's Claw % HP on 2★ Yasuo (1980 base HP).
+    for (item, jcc_hp, tft_hp) in [
+        ("坚定之心", 2280, 2230),
+        ("光明版离子火花", 2480, 2680),
+        ("巨龙之爪", 2158, 2098),
+    ] {
+        let mut r = duel();
+        r.board[0].items = vec![Reference::Text(item.into())];
+        assert_eq!(
+            (
+                frame0(r.clone(), Ruleset::Jcc).actors[0].max_hp,
+                frame0(r, Ruleset::Tft).actors[0].max_hp
+            ),
+            (jcc_hp, tft_hp),
+            "{item}"
+        );
+    }
+
+    // Jazz (4): JCC gives 1.5% team + 2.25% Jazz members; TFT gives 2.0% uniformly.
+    let jazz = req(r#"{"board":[
+                {"hero":"卢锡安","at":"D1"},
+                {"hero":"巴德","at":"D2"},
+                {"hero":"加里奥","at":"A2"},
+                {"hero":"史密奇","at":"A3"},
+                {"hero":"盖伦","at":"A4"}
+            ],
+            "opponent":[{"hero":"布隆","at":"A4"}]}"#);
+    let jcc_j = frame0(jazz.clone(), Ruleset::Jcc);
+    let tft_j = frame0(jazz, Ruleset::Tft);
+    assert!(jcc_j.actors[2].max_hp > tft_j.actors[2].max_hp); // Galio (Jazz): 2.25% > 2.0%
+    assert!(jcc_j.actors[4].max_hp < tft_j.actors[4].max_hp); // Garen (non-Jazz): 1.5% < 2.0%
 }

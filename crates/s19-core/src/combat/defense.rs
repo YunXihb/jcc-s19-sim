@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: optional per-battle block sensitivity tests.
 //! Damage at contact. Keep source amplification, team resistance reduction,
 //! attacker-only penetration, durability, and flat block separate. Shields
 //! and HP caps are handled after this step in hits.rs.
@@ -189,6 +190,7 @@ impl Mitigation {
 #[derive(Clone, Copy)]
 pub(super) struct Impact {
     pub model: Model,
+    pub kennen_block: crate::profile::KennenBlock,
     pub tick: i32,
     pub overtime: i32,
     pub aura: bool,
@@ -203,9 +205,10 @@ impl Impact {
             return 0;
         }
         match (u.key, h.school) {
-            (39, School::Magic) if self.model == Model::Calibrated => 40,
+            (39, School::Magic) if self.model == Model::Calibrated => u.ruleset.evelynn_pen(),
             (89, School::Physical) if self.model == Model::Calibrated => 35,
-            (67, School::Physical | School::Magic) if u.selected() => 30,
+            (67, School::Physical) if u.selected() => 30,
+            (67, School::Magic) if u.selected() => u.ruleset.yone_magic_pen(),
             _ => 0,
         }
     }
@@ -369,7 +372,10 @@ impl Impact {
             // exception local to the observed fast projectile/channel sets.
             4 if calibrated
                 && h.trigger == Trigger::Cast
-                && matches!(u.key, 7 | 23 | 43)
+                && (matches!(u.key, 7 | 23 | 43)
+                    || (u.key == 31
+                        && v.ruleset.is_jcc()
+                        && self.kennen_block.share_seraphine_channel))
                 && !v
                     .study
                     .get_or_insert_with(Default::default)
@@ -378,7 +384,13 @@ impl Impact {
             {
                 0
             }
-            4 if calibrated => 7 + v.ranked([6, 9, 14, 17]) * v.power / 100,
+            4 if calibrated => {
+                // The scalar "7" in the brief data disappears in the expanded
+                // JCC tooltip for two and three stars. Test that reading only
+                // when explicitly selected. Keep the default and 4-star path.
+                let (base, ap) = v.ruleset.kennen_block(self.kennen_block.use_star_tooltip);
+                v.ranked(base) + v.ranked(ap) * v.power / 100
+            }
             4 => [13, 16, 21][v.tier],
             _ => 0,
         };

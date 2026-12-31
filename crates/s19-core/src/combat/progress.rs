@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use the per-ruleset ensemble bonus.
 //! Combat events that depend on a particular holder across casts.
 use super::*;
 
@@ -53,7 +54,7 @@ impl Fight {
                 .iter()
                 .fold(0u128, |m, &i| m | (1 << self.units[i].key));
             let bonus = match (present & guests).count_ones() {
-                5.. => 22,
+                5.. => self.tuning.ruleset.ensemble_five_bonus(),
                 3.. => 12,
                 _ => 0,
             };

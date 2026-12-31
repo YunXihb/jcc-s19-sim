@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use ruleset-selected Mundo heal ratios.
 //! Life, attack-speed and recovery windows measured in quarter seconds.
 //! Only the calibrated profile schedules these effects.
 use super::Study;
@@ -132,7 +133,15 @@ impl Unit {
 
     pub(crate) fn recover_mundo(&mut self, t: i32) {
         let z = self.tier;
-        let amount = [425, 475, 3000][z] * self.power / 100 + self.max * [10, 10, 100][z] / 100;
+        let (flat, pct) = self.ruleset.mundo_heal();
+        // JCC's spell sheet marks AP only on the damage. Its recovery
+        // formula is a flat term plus maximum health, before heal modifiers.
+        let flat_heal = if self.ruleset.is_jcc() {
+            flat[z]
+        } else {
+            flat[z] * self.power / 100
+        };
+        let amount = flat_heal + self.max * pct[z] / 100;
         let damage = [12, 16, 50][z] * self.power / 100 + self.max * [1, 1, 4][z] / 100;
         self.study
             .get_or_insert_with(Default::default)

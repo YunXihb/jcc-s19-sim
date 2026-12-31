@@ -46,7 +46,7 @@ impl Fight {
             _ => unreachable!(),
         };
         let single = match key {
-            7 => Amount::points(u.ranked([70, 105, 155, 275])).ratio(u.power, 100),
+            7 => Amount::points(u.ranked(u.ruleset.neeko_ribbon())).ratio(u.power, 100),
             23 => u.mixed_amount([90, 135, 205, 350], [8, 12, 18, 31]),
             _ => Amount::points(power).ratio(1, 3),
         };

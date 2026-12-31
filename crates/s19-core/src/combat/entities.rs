@@ -552,8 +552,15 @@ impl Fight {
 impl Fight {
     fn reserve_dummy(&mut self, side: usize, d: &Dummy) {
         let gear = d.gear();
-        let flat = d.health + gear.iter().map(|g| g.health()).sum::<i32>();
-        let pct = gear.iter().map(|g| g.health_pct()).sum::<i32>();
+        let flat = d.health
+            + gear
+                .iter()
+                .map(|g| g.health_for(self.tuning.ruleset))
+                .sum::<i32>();
+        let pct = gear
+            .iter()
+            .map(|g| g.health_pct_for(self.tuning.ruleset))
+            .sum::<i32>();
         let hp = mul_div(flat, 100 + pct, 100);
         let index = self.reserve(side, DUMMY, hp, 0);
         self.summons[index - self.ordinary].kind = d.name();

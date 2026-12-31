@@ -243,7 +243,7 @@ impl Fight {
         let (count, raw, ticks) = match u.key {
             56 => (
                 16 + u.bonus_speed_pct(self.now) / 35,
-                u.mixed([43, 65, 350, 0], [6, 9, 30, 0]),
+                u.mixed(u.ruleset.jinx_ad(), [6, 9, 30, 0]),
                 8,
             ),
             58 => ([7, 7, 25][z], mul_div([50, 75, 1500][z], u.power, 100), 12),

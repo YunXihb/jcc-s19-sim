@@ -1,4 +1,4 @@
-// Modified by jcc-s19-sim: add movement records, per-battle parameters and a public single-pass review.
+// Modified by jcc-s19-sim: record movement and opening actions, add per-battle parameters and single-pass review.
 //! Deterministic client combat. The headless path allocates no frame history.
 pub use crate::study::lineup::Band;
 pub use crate::study::StatuePanel;
@@ -47,6 +47,8 @@ mod hits;
 mod infection;
 #[cfg(test)]
 mod invariants;
+#[cfg(test)]
+mod jcc_tests;
 mod legends;
 mod movement;
 pub use movement::{Movement, MovementKind};
@@ -83,6 +85,8 @@ pub enum Trigger {
 /// Kept separate from replay frames so a changed target in flight is visible.
 #[derive(Default, Debug)]
 pub struct Ledger {
+    /// Tick, original holder, added item and optional consumed component.
+    pub equipment: Vec<(i32, usize, Gear, Option<Gear>)>,
     pub movements: Vec<Movement>,
     /// Actual stun extensions after resistance, immunity and existing control.
     pub stuns: Vec<Stun>,
@@ -133,8 +137,18 @@ impl Contact {
     }
 }
 
+/// Per-deployment measurements for large samples. Neither the frame buffer nor
+/// the damage ledger is required. A target here is the first attack *launched*.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct FirstActions {
+    pub attack_target: Option<usize>,
+    pub cast_tick: Option<i32>,
+}
+
 #[derive(Serialize, Debug)]
 pub struct ResultData {
+    #[serde(skip)]
+    pub first_actions: Vec<FirstActions>,
     #[serde(skip_serializing_if = "empty_counters")]
     pub counters: [crate::season::quests::Counters; 2],
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -171,6 +185,7 @@ struct TickBuffers {
 }
 
 struct Fight {
+    first_actions: Vec<FirstActions>,
     tuning: crate::profile::Tuning,
     model: Model,
     gear_events: Vec<GearEvent>,
@@ -320,6 +335,7 @@ impl Battle<'_> {
             .fold(0u128, |mask, (j, u)| mask | (((u.hp == 0) as u128) << j));
         (
             ResultData {
+                first_actions: f.first_actions,
                 counters: f.teams.each_ref().map(|t| t.counters),
                 summons: f.summons,
                 progress: if model == Model::Calibrated {
@@ -484,6 +500,7 @@ impl Fight {
             Default::default()
         };
         let mut result = Self {
+            first_actions: vec![FirstActions::default(); b.left.len() + b.right.len()],
             tuning,
             buffs: if model == Model::Calibrated {
                 std::array::from_fn(|i| augments::Effects::new(augments[i], history[i]))

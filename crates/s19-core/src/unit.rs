@@ -1,4 +1,4 @@
-// Modified by jcc-s19-sim: select the appropriate panel and attack base per unit.
+// Modified by jcc-s19-sim: select per-ruleset unit stats, item health, and trait constants.
 use crate::rules::{counts, Piece, Role::*, Stats, RECIPES};
 use crate::study::{overtime, Deployment, Gear, Model, SideInputs, Study};
 use serde::Serialize;
@@ -102,7 +102,7 @@ impl Unit {
         if self.hero {
             crate::study::heroes::sheet(self.key)
         } else if self.key < 94 {
-            &self.ruleset.units()[self.key]
+            self.ruleset.unit_at(self.key, self.tier)
         } else {
             crate::combat::entities::stats(self.key)
         }
@@ -300,14 +300,23 @@ impl Unit {
 
 /// The team aura applies once to every member. The older replay profiles
 /// included it only at the first member breakpoint.
-fn bodyguard_aura(count: usize, member: bool, model: Model) -> i32 {
+fn bodyguard_aura(
+    count: usize,
+    member: bool,
+    model: Model,
+    ruleset: crate::profile::Ruleset,
+) -> i32 {
     const SHARED: i32 = 15;
     match (count, member) {
         (0..=1, _) => 0,
         (_, false) => SHARED,
         (2..=3, true) => SHARED + 22,
         (n, true) => {
-            let personal = if n < 6 { 55 } else { 105 };
+            let personal = if n < 6 {
+                55
+            } else {
+                ruleset.bodyguard_six_personal()
+            };
             personal + SHARED * i32::from(model == Model::Calibrated)
         }
     }
@@ -336,7 +345,7 @@ pub fn deploy(
     let heroes = crate::study::heroes::Heroes::new(team, gear, augments, model);
     let mut c = heroes.counts(team, gear, model);
     choices.feature.include(&mut c, team, gear, model);
-    let lineup = crate::study::lineup::Lineup::from(team, gear, model, &c, choices);
+    let lineup = crate::study::lineup::Lineup::from(team, gear, model, &c, choices, ruleset);
     let mixer = crate::study::mix::Mix::from(model, c[18], history);
     let empty_history = crate::study::AugmentHistory::default();
     let effects = if model == Model::Calibrated {
@@ -369,11 +378,6 @@ pub fn deploy(
             let items = gear.get(index).map_or(&[][..], |g| g.as_slice());
             let k = p.0;
             let hero = heroes.active(index);
-            let s = if hero {
-                crate::study::heroes::sheet(k)
-            } else {
-                &ruleset.units()[k]
-            };
             let groups = heroes.groups(index, k, items, model) | choices.feature.bits(k);
             let member = |g: usize| groups & (1u32 << g) != 0;
             let tour = history
@@ -382,6 +386,11 @@ pub fn deploy(
             let raised = member(10) && tour.is_some_and(|t| t.girls) && model.fourth_sheet(k);
             let stars = if raised { 4 } else { p.1 };
             let tier = (stars - 1).min(2);
+            let s = if hero {
+                crate::study::heroes::sheet(k)
+            } else {
+                ruleset.unit_at(k, tier)
+            };
             let four_star = model == Model::Calibrated && stars == 4;
             let ad = if four_star && hero {
                 crate::study::heroes::fourth(k)
@@ -419,7 +428,7 @@ pub fn deploy(
             } else {
                 0
             };
-            let arcane = crate::study::lineup::arcanist_bonus(member(17), c[17]);
+            let arcane = crate::study::lineup::arcanist_bonus(member(17), c[17], ruleset);
             let mut regen = if s.role == Caster { 2 } else { 0 };
             if c[12] >= 2 {
                 regen += if member(12) {
@@ -439,7 +448,7 @@ pub fn deploy(
                 tempo += round(s.speed * [5, 10, 20, 30, 30][stage.clamp(2, 6) - 2])
             }
             let wearing = choices.is_emblem(k) && items.contains(&Gear::Heartsteel);
-            let weight = choices.weight(k, natural_heart, wearing) + squad;
+            let weight = choices.weight(k, natural_heart, wearing, ruleset) + squad;
             // "Every" is tested as a separate grant of all seven natural
             // bonuses. This stacking order still needs an observed holder.
             let personal = 125 * i32::from(wearing && choices.selected(k));
@@ -450,7 +459,12 @@ pub fn deploy(
                 s.speed * (heart(73, 6) + [0, 20, 35, 55][slayer] + [0, 0, 10, 15, 20, 33][hyper]),
             );
             let guard_emblem = model == Model::Calibrated && items.contains(&Gear::Bodyguard);
-            let aura = bodyguard_aura(c[BODYGUARD], member(BODYGUARD) || guard_emblem, model);
+            let aura = bodyguard_aura(
+                c[BODYGUARD],
+                member(BODYGUARD) || guard_emblem,
+                model,
+                ruleset,
+            );
             let defense = 6 * buff[1] + 10 * perk("armor") + heart(41, 8) + aura;
             let grant = crate::study::benefits::Grants::for_unit(&effects, index, s, items);
             let base_health = if four_star && !hero {
@@ -461,7 +475,7 @@ pub fn deploy(
             let flat = base_health * scale / 100
                 + grant.flat
                 + modifiers.as_ref().map_or(0, |m| m.flat)
-                + items.iter().map(|g| g.health()).sum::<i32>()
+                + items.iter().map(|g| g.health_for(ruleset)).sum::<i32>()
                 + 40 * buff[2]
                 + 120 * perk("vigor")
                 + heart(9, 75)
@@ -493,7 +507,7 @@ pub fn deploy(
             } else {
                 choices.health(k)
             } + grant.percent
-                + items.iter().map(|g| g.health_pct()).sum::<i32>();
+                + items.iter().map(|g| g.health_pct_for(ruleset)).sum::<i32>();
             let (before, after) = (before + mix, after + mix);
             let mut hp = flat + mul_div(flat, 100 * before + mix_hp, 10000);
             let mut growth = flat * (after - before) / 100;
@@ -555,7 +569,7 @@ pub fn deploy(
                 regen,
                 reduction,
                 swift: if c[16] >= 2 && (member(16) || items.contains(&Gear::Swiftstriker)) {
-                    [5, 8, 15, 22][c[16].min(5) - 2]
+                    [5, 8, 15, ruleset.swiftstriker_five_stack()][c[16].min(5) - 2]
                 } else {
                     0
                 },

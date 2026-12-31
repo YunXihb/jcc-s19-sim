@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: supply the baseline ruleset when validating lineup history.
 //! Prior observations supplied with one deployment. Ring colors are optional
 //! per-cast replay observations. Prospective deployments reject that field.
 use super::{Augment, Gear, Model, OpeningChoices};
@@ -88,7 +89,16 @@ impl AugmentHistory {
                 || tour.pentakill && c[2] < 7
                 || tour.remix && c[7] < 5
                 || tour.girls
-                    && super::lineup::Lineup::from(team, gear, model, &c, choices).stars < 21
+                    && super::lineup::Lineup::from(
+                        team,
+                        gear,
+                        model,
+                        &c,
+                        choices,
+                        crate::profile::Ruleset::Tft,
+                    )
+                    .stars
+                        < 21
                 || tour
                     .lightbringer
                     .is_some_and(|k| k >= 94 || !tour.pentakill)

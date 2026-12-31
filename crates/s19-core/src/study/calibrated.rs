@@ -1,4 +1,4 @@
-// Modified by jcc-s19-sim: use the same attack base for deployment and skill scaling.
+// Modified by jcc-s19-sim: use per-ruleset attack base and reviewed spell ratios.
 //! Opt-in numerical review of the supplied 19.1C model. See docs/calibration-19.1c.md.
 //! Timings are quarter seconds. Formulas without isolated recordings stay hypotheses.
 /// Before mitigation keep fractional AD / AP scaling and copies of the same
@@ -110,19 +110,22 @@ impl crate::unit::Unit {
         match self.key {
             3 => self.mixed_amount([105, 160, 240, 410], [15, 25, 45, 75]),
             11 => self.mixed_amount([245, 370, 590, 1000], [30, 45, 70, 115]),
-            17 => self.mixed_amount([180, 270, 450, 800], [60, 90, 135, 230]),
-            18 => self.mixed_amount([200, 300, 460, 785], [30, 45, 70, 120]),
+            17 => self.mixed_amount(self.ruleset.camille_ad(), [60, 90, 135, 230]),
+            18 => {
+                let (ad, ap) = self.ruleset.ezreal_ratio();
+                self.mixed_amount(ad, ap)
+            }
             44 => self.mixed_amount([175, 265, 450, 0], [25, 35, 60, 0]),
             48 => self.mixed_amount([26, 40, 63, 0], [3, 5, 7, 0]),
             89 => self.mixed_amount([125, 190, 1000, 0], [30, 45, 500, 0]),
-            73 => self.mixed_amount([315, 475, 3000, 0], [60, 90, 300, 0]),
+            73 => self.mixed_amount(self.ruleset.aphelios_ad(), [60, 90, 300, 0]),
             27 => self.mixed_amount([210, 315, 475, 810], [30, 45, 70, 115]),
             30 => self.mixed_amount([310, 470, 700, 1190], [40, 60, 90, 150]),
             29 => self
                 .mixed_amount([100, 145, 240, 300], [0; 4])
                 .with_health(self.max, 8),
-            31 => Amount::points(self.ranked([550, 825, 1160, 1975])).ratio(p, 100),
-            32 => self.mixed_amount([270, 410, 620, 1060], [30, 40, 60, 100]),
+            31 => Amount::points(self.ranked(self.ruleset.seraphine_main())).ratio(p, 100),
+            32 => self.mixed_amount(self.ruleset.tristana_ad(), [30, 40, 60, 100]),
             13 => Amount::points(self.ranked([155, 235, 355, 600])).ratio(p, 100),
             15 => Amount::points(self.ranked([80, 120, 180, 305])).ratio(p, 100),
             39 | 46 => Amount::points(self.stats().power[self.tier]).ratio(p, 100),
@@ -150,12 +153,18 @@ impl crate::unit::Unit {
 
 /// Total budget per secondary recipient, before resistance. Preserve the
 /// primary packet's amplification and critical outcome without another draw.
-pub(crate) fn secondary(key: usize, tier: usize, actual: Amount, primary: i32) -> Option<Amount> {
+pub(crate) fn secondary(
+    key: usize,
+    tier: usize,
+    actual: Amount,
+    primary: i32,
+    ruleset: crate::profile::Ruleset,
+) -> Option<Amount> {
     let budget = match key {
         13 => [70, 105, 160],
         39 => [90, 135, 215],
         43 => [36, 54, 86].map(|n| n * 4),
-        46 => [110, 165, 265],
+        46 => ruleset.syndra_secondary(),
         _ => return None,
     };
     Some(actual.ratio(budget[tier], primary))

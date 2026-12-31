@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: select per-ruleset note, punch and multi-strike values.
 //! Numerical packet schedules for the calibrated study. Skill shapes and
 //! inter-packet spacing are separate hypotheses from the printed amounts.
 use super::{Fight, Hit};
@@ -40,7 +41,7 @@ impl Fight {
                 .ratio(p, 100)
                 .ratio(if critical { u.crit_percent() } else { 100 }, 100)
         };
-        let note = accent([20, 30, 45, 75]);
+        let note = accent(u.ruleset.seraphine_note());
         let high = accent([45, 68, 100, 170]);
         // Preserve the whole budget. Floor cumulative amounts, not each hit.
         for n in 0..10 {
@@ -98,9 +99,9 @@ impl Fight {
     pub(super) fn fists(&mut self, i: usize, j: usize, foes: &[usize], power: i32) {
         let u = &self.units[i];
         let (z, p) = (u.tier, u.power);
-        let count = [5, 5, 40][z];
+        let count = u.ruleset.vi_punches(z);
         let edm = u.traits().edm;
-        let area = mul_div(power, [35 * 5, 55 * 5, 500 * 40][z], u.stats().power[z]);
+        let area = mul_div(power, [35, 55, 500][z] * count, u.stats().power[z]);
         let mut friends = self.available(self.side(i));
         friends.retain(|&k| k != i);
         friends.sort_by_key(|&k| (self.dist(i, k), self.units[k].tie));
@@ -138,8 +139,8 @@ impl Fight {
         let u = &self.units[i];
         let z = u.tier;
         let spent = u.study.as_ref().unwrap().timers.beats;
-        let each = [200, 300, 2600][z] + spent * [10, 15, 350][z];
-        let amount = mul_div(power, each, [225, 350, 6600][z]);
+        let each = u.ruleset.smeech_strikes()[z] + spent * [10, 15, 350][z];
+        let amount = mul_div(power, each, u.ruleset.smeech_circle()[z]);
         for &k in foes {
             if self.dist(i, k) <= 2 {
                 self.queue(Hit::new(i, k, power, false), 1);

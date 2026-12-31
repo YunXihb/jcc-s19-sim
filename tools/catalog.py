@@ -4,7 +4,12 @@ import argparse
 from decimal import Decimal
 import json
 from pathlib import Path
+import re
 import urllib.request
+if __package__:
+    from .coefficients import coefficients, ranked
+else:
+    from coefficients import coefficients, ranked
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / "crates/s19-core"
@@ -33,7 +38,21 @@ ITEMS = {
     2027: "bramble", 2028: "stoneplate", 2029: "sunfire", 2031: "dragon_claw",
     2032: "evenshroud", 2034: "warmog", 2037: "last_whisper", 2038: "gauntlet",
     2039: "hand", 2040: "steadfast", 2041: "quicksilver", 2042: "flail",
-    2045: "deathblade", 2046: "giant_slayer",
+    2044: "thief", 2045: "deathblade", 2046: "giant_slayer",
+    6019: "zekes_herald", 6020: "randuins_omen", 6021: "chalice_of_power",
+    6022: "zzrot_portal",
+    6052: "moguls_mail", 6054: "deaths_defiance", 6057: "infinity_force",
+    6058: "manazane", 6059: "gold_collector", 6060: "zhonyas_paradox",
+    6061: "hullcrusher", 6065: "gambler", 6067: "talisman_of_ascension",
+    6069: "fishbones", 6070: "mittens", 6071: "ludens_tempest",
+    6072: "silvermere_dawn", 6075: "wits_end", 6076: "forbidden_idol",
+    6079: "horizon_focus", 6080: "rapid_firecannon", 6083: "blighting_jewel",
+    6084: "seekers_armguard", 6085: "lightshield_crest", 6086: "lich_bane",
+    6087: "flickerblades", 6088: "statikk_shiv", 6089: "the_indomitable",
+    6090: "titanic_hydra", 6091: "dawncore", 6092: "aegis_of_dawn",
+    6093: "aegis_of_dusk", 6094: "void_gauntlet", 6095: "cappa_juice",
+    6096: "hellfire_hatchet", 6098: "eternal_pact",
+    9475: "scroll_of_the_beast", 9481: "horn",
     41901: "beach_pop_emblem", 41902: "classical_emblem", 41903: "heartsteel",
     41905: "illbeats_emblem", 41906: "ionic_emblem", 41907: "jazz_emblem",
     41908: "kda_emblem", 41909: "pentakill_emblem", 41910: "rock_emblem",
@@ -56,6 +75,62 @@ def source(directory, name):
     return header["data"]
 
 
+# Inspect all mapped items. Missing fields are meaningful too, e.g. the Rock
+# emblem has critical *damage* in this snapshot in place of critical chance.
+BASIC = {
+    "生命上限": "hp", "%攻击速度": "speed", "护甲": "armor", "魔法抗性": "resist",
+    "物理加成": "attack", "法术加成": "power", "法力回复": "regen", "%伤害增幅": "amp",
+    "%全能吸血": "vamp", "%伤害减免": "durability", "%暴击率": "crit", "%暴击倍率": "crit_extra",
+}
+# These bonuses live in the effect implementation or the passive description.
+# Infinity Force has an empty basicDesc. Preserve the upstream values explicitly.
+EXPLAINED = {
+    (2003, "vamp"): (0, 15), (2006, "vamp"): (0, 20),
+    (2039, "attack"): (18, 0), (2039, "power"): (18, 0),
+    (2088, "attack"): (35, 0), (2088, "power"): (35, 0),
+    (2040, "durability"): (5, 0), (2089, "durability"): (10, 0),
+    (6057, "hp"): (300, 0),
+    **{(6057, k): (30, 0) for k in ("speed", "armor", "resist", "attack", "power")},
+}
+REVIEWED = {
+    (2014, "speed"), (2040, "hp"), (2074, "hp"), (6080, "amp"),
+    (6084, "armor"), (6084, "resist"), (6084, "vamp"),
+    (41910, "crit"), (41910, "crit_extra"), (41917, "armor"), (41917, "resist"),
+}
+
+
+def equipment_changes(gear, items):
+    engine = {
+        **json.loads((CORE / "src/study/gear.data").read_text()),
+        **json.loads((CORE / "src/study/extended.data").read_text()),
+    }
+    result, reviewed = [], set()
+    for it in items:
+        iid, tag = it["id"], it["tag"]
+        parsed = {}
+        for token in gear[str(iid)]["basicDesc"].split():
+            part = re.fullmatch(r"\+(\d+)(.+)", token)
+            if not part or part[2] not in BASIC or BASIC[part[2]] in parsed:
+                raise ValueError(f"unrecognized or repeated stat on item {iid}: {token}")
+            parsed[BASIC[part[2]]] = int(part[1])
+        for field in BASIC.values():
+            key = (iid, field)
+            old, value = engine[tag].get(field, 0), parsed.get(field, 0)
+            if old == value:
+                continue
+            if EXPLAINED.get(key) == (old, value):
+                reviewed.add(key)
+            elif key in REVIEWED and (field in parsed or key == (41910, "crit")):
+                reviewed.add(key)
+                result.append(dict(tag=tag, field=field, old=old, value=value))
+            else:
+                raise ValueError(f"review item {iid} ({tag}) {field}: {old} -> {value}")
+    missing = (set(EXPLAINED) | REVIEWED) - reviewed
+    if missing:
+        raise ValueError(f"item exceptions no longer applicable: {sorted(missing)}")
+    return result
+
+
 def generate(directory):
     cards, jobs, races, gear = [source(directory, x + ".js") for x in ("chess", "job", "race", "equip")]
     units = json.loads((CORE / "src/client.data").read_text())["units"]
@@ -64,7 +139,7 @@ def generate(directory):
     visible = {int(i[1:]) for i, v in cards.items() if v["showHeroTag"] == "1" and i.startswith("1")}
     if visible != set(HERO_IDS) or len(visible) != len(units) or len(units) != len(HERO_IDS):
         raise ValueError("form IDs changed")
-    heroes, patches = [], []
+    heroes, patches, speed_patches = [], [], []
     for key, gid in enumerate(HERO_IDS):
         base = units[key]
         rows = [cards[str(star * 10000 + gid)] for star in (1, 2, 3)]
@@ -80,6 +155,18 @@ def generate(directory):
                      speed=int(Decimal(one["attackSpeed"]) * 100), armor=int(one["armor"]),
                      resist=int(one["magicResist"]), reach=int(one["attackRange"]),
                      start=int(one["initMP"]), cap=int(one["maxMP"]))
+        # A panel shared across all stars hides Jhin's 3-star attack speed.
+        # Check each rank explicitly and fail if another scalar starts varying.
+        for n, row in enumerate(rows):
+            for name in ("armor", "magicResist", "attackRange", "initMP", "maxMP"):
+                if row[name] != one[name]:
+                    raise ValueError(f"star-specific {name} for {gid}, rank {n + 1}")
+            speed = Decimal(row["attackSpeed"]) * 100
+            if speed != int(speed):
+                raise ValueError(f"inexact attack speed for {gid}")
+            if int(speed) != panel["speed"]:
+                speed_patches.append(dict(key=key, field="speed", index=n, old=panel["speed"],
+                                          value=int(speed), apply=True))
         for field, values in panel.items():
             for n, value in enumerate(values if isinstance(values, list) else [values]):
                 old = base[field][n] if isinstance(values, list) else base[field]
@@ -99,11 +186,44 @@ def generate(directory):
         items.append(dict(id=i, name=row["name"], tag=tag, trait_id=int(row["fetterID"] or 0) or None))
     bonuses = [dict(id=i, name=r["name"], thresholds=[int(x) for x in r["numList"].split("|")],
                     group=GROUPS.index(i) if i in GROUPS else None) for i, r in sorted(traits.items())]
-    jhin = [[int(x) for x in v.split("/")] for v in cards["14556"]["skillBriefValue"].split("|")]
-    if len(jhin) != 3 or any(len(v) != 3 for v in jhin):
-        raise ValueError("skill structure changed")
+    jhin = [ranked(cards, HERO_IDS, 55, part) for part in range(3)]
+    mechanics = coefficients(cards, HERO_IDS, traits, gear)
+    # Verified Stats.power/shield/heal overrides derived directly from chess.js skillBriefValue.
+    skill_specs = [
+        (6, "heal", 0, (1, 1, 1)),
+        (15, "shield", 0, (1, 1, 1)),
+        (20, "heal", 0, (1, 1, 1)),
+        (21, "power", 0, (1, 1, 1)),
+        (28, "power", 0, (2, 2, 2)),
+        (41, "shield", 0, (1, 1, 1)),
+        (46, "power", 0, (1, 1, 1)),
+        (53, "heal", 0, (1, 1, 1)),
+        (53, "power", 1, (1, 1, 1)),
+        (58, "shield", 0, (1, 1, 1)),
+        (62, "heal", 0, (1, 1, 1)),
+        (68, "heal", 0, (1, 1, 1)),
+        (69, "power", 0, (1, 1, 1)),
+        (70, "heal", 0, (1, 1, 1)),
+        (87, "power", 2, mechanics["vi_punches"]),
+        (92, "shield", 0, (1, 1, 1)),
+    ]
+    skill_patches = []
+    for key, field, part_idx, scale in skill_specs:
+        vals = [x * mul for x, mul in zip(ranked(cards, HERO_IDS, key, part_idx), scale)]
+        for n, value in enumerate(vals):
+            old = units[key][field][n]
+            if old != value:
+                skill_patches.append(dict(key=key, field=field, index=n, old=old, value=value, apply=True))
+    item_patches = equipment_changes(gear, items)
     return {"heroes": heroes, "items": items, "traits": bonuses}, {
-        "patches": patches, "violin": jhin[0], "fourth_ap": jhin[1], "fourth_ad": jhin[2]
+        "patches": patches,
+        "speed_patches": speed_patches,
+        "skill_patches": skill_patches,
+        "item_patches": item_patches,
+        "violin": jhin[0],
+        "fourth_ap": jhin[1],
+        "fourth_ad": jhin[2],
+        "mechanics": mechanics,
     }
 
 
@@ -111,6 +231,10 @@ def render(obj):
     # One entry per line keeps changes to a single hero reviewable.
     rows = []
     for name, values in obj.items():
+        if isinstance(values, dict):
+            rows.append(f'  "{name}": {{\n    ' + ',\n    '.join(
+                f'"{k}": {json.dumps(v)}' for k, v in values.items()) + '\n  }')
+            continue
         parts = [json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in values]
         rows.append(f'  "{name}": [\n    ' + ',\n    '.join(parts) + '\n  ]')
     return '{\n' + ',\n'.join(rows) + '\n}\n'
@@ -129,7 +253,7 @@ def main():
                 raise SystemExit(f"snapshot drift: {path.name}")
         else:
             path.write_text(text, encoding="utf-8")
-    print({k:len(v) for k,v in catalog.items()}, "fields changed", len(patch["patches"]))
+    print({k:len(v) for k,v in catalog.items()}, {k:len(v) for k,v in patch.items() if k.endswith("patches")})
 
 
 if __name__ == "__main__":

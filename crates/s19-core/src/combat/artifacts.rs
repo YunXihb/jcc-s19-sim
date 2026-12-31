@@ -1,4 +1,4 @@
-// Modified by jcc-s19-sim: record movement at the point of resolution.
+// Modified by jcc-s19-sim: record movement at resolution and apply per-ruleset artifact constants.
 //! Item effects with cross-unit dependencies. Extra damage is attributed to
 //! the item and cannot enter the first-wave spell or basic attack samples.
 use super::*;
@@ -17,7 +17,7 @@ impl Fight {
                 let mut r = stream(self.key, channel, self.slot[i]);
                 (0..count).filter(|_| r.below(100) < pct).count() as u16
             };
-            a.income.gambler = draw(18, a.swings, 6);
+            a.income.gambler = draw(18, a.swings, self.tuning.ruleset.gambler_drop_pct());
             a.income.collector = draw(19, a.executes, 25);
         }
     }
@@ -185,7 +185,7 @@ impl Fight {
                     let stolen = v.armor.clamp(0, 3);
                     v.armor -= stolen;
                     u.armor += stolen;
-                    u.heal(u.armor / 5, t);
+                    u.heal(u.armor * u.ruleset.aegis_of_dawn_heal_pct() / 100, t);
                 }
                 if dusk {
                     let stolen = v.resist.clamp(0, 3);
@@ -242,7 +242,13 @@ impl Fight {
         let level = self.stage.clamp(2, 7) as i32 - 2;
         if a.empowered {
             self.units[i].artifact_mut().unwrap().empowered = false;
-            self.proc(i, j, 200 + 80 * level, true, delay);
+            self.proc(
+                i,
+                j,
+                self.tuning.ruleset.lich_bane_base() + 80 * level,
+                true,
+                delay,
+            );
         }
         if self.units[i].wears(Gambler) {
             self.units[i].artifact_mut().unwrap().swings += 1;

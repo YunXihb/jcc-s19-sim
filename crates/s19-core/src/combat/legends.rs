@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: select ranked damage coefficients for each battle.
 //! Multi-cast and delayed attacks of the calibrated roster.
 use super::{
     hits::{Allocation, Motion},
@@ -145,8 +146,9 @@ impl Fight {
                     .mace_at = self.now + 6;
             }
             82 => {
-                let raw = scale(u.mixed([300, 470, 4000, 0], [0; 4]));
-                let splash = scale(u.mixed([90, 135, 800, 0], [0; 4]));
+                let (p_dmg, s_dmg) = u.ruleset.pyke_damage();
+                let raw = scale(u.mixed(p_dmg, [0; 4]));
+                let splash = scale(u.mixed(s_dmg, [0; 4]));
                 self.queue(
                     Hit {
                         critical,
@@ -296,8 +298,9 @@ impl Fight {
                 continue;
             }
             *marked |= mask;
-            let raw = u.mixed([300, 470, 4000, 0], [0; 4]);
-            let splash = u.mixed([90, 135, 800, 0], [0; 4]);
+            let (p_dmg, s_dmg) = u.ruleset.pyke_damage();
+            let raw = u.mixed(p_dmg, [0; 4]);
+            let splash = u.mixed(s_dmg, [0; 4]);
             self.pending[(self.now + 1) as usize].push(Hit {
                 launch: self.now,
                 trigger: Trigger::Cast,
@@ -320,7 +323,8 @@ impl Fight {
                 }
             }
             79 if u.mace() => {
-                let raw = mul_div([315, 500, 3000][z], p, 100);
+                let (main_dmg, splash_dmg) = u.ruleset.mordekaiser_mace();
+                let raw = mul_div(main_dmg[z], p, 100);
                 main.raw = if main.critical {
                     mul_div(raw, u.crit_percent(), 100)
                 } else {
@@ -328,7 +332,7 @@ impl Fight {
                 };
                 main.remainder = 0;
                 main.school = School::Magic;
-                let other = mul_div([70, 105, 1500][z], p, 100);
+                let other = mul_div(splash_dmg[z], p, 100);
                 for k in self.available(1 - self.side(i)) {
                     if k != j && self.dist(j, k) <= 2 {
                         self.queue(Hit::new(i, k, other, true), delay);

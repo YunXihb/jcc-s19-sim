@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use ruleset-selected Alune shared damage values.
 //! Additional packet accounting for the numerical calibration study only.
 use super::{Fight, Hit};
 use crate::{study::calibrated::Amount, unit::Unit};
@@ -24,7 +25,7 @@ impl Fight {
         let u = &self.units[i];
         let delay = u.stats().delay;
         let (p, z, chosen) = (u.power, u.tier, u.selected());
-        let shared = [340, 510, 2750][z] * p / 100;
+        let shared = u.ruleset.alune_shared()[z] * p / 100;
         self.queue(
             Hit {
                 allocate: super::hits::Allocation::Spotlight,

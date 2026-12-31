@@ -286,13 +286,19 @@ impl OpeningChoices {
     pub(crate) fn heart_guest(self) -> bool {
         self.feature == Band::Heartsteel
     }
-    pub(crate) fn weight(self, key: usize, count: usize, wearing: bool) -> i32 {
+    pub(crate) fn weight(
+        self,
+        key: usize,
+        count: usize,
+        wearing: bool,
+        ruleset: crate::profile::Ruleset,
+    ) -> i32 {
         // Treat both sources as additive percentages of each active bonus.
         let extra = 150 * i32::from(self.selected(key) && self.solo);
         if count + usize::from(self.heart_guest()) + self.emblem_members.count_ones() as usize >= 7
             && (RULES.units[key].has(HEART) || (self.heart_guest() && key == 93) || wearing)
         {
-            220 + extra
+            ruleset.heartsteel_seven_weight() + extra
         } else {
             100 + extra
         }

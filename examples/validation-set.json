@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "合成样例 A · 与预测相同",
+      "payload": {
+        "request": {
+          "board": [{"hero":"亚索","at":"A4"}],
+          "opponent": [{"hero":"布隆","at":"A4"}]
+        },
+        "runs": 1,
+        "actual": {
+          "outcome": "board",
+          "duration_ms": 18750,
+          "units": [
+            {"actor":0,"first_attack_target":1,"first_cast_ms":2750,"damage":2503}
+          ]
+        }
+      }
+    },
+    {
+      "name": "合成样例 B · 修改胜负和输出",
+      "payload": {
+        "request": {
+          "board": [{"hero":"亚索","at":"A4"}],
+          "opponent": [{"hero":"布隆","at":"A4"}]
+        },
+        "runs": 9,
+        "actual": {
+          "outcome": "opponent",
+          "units": [{"actor":0,"damage":2303}]
+        }
+      }
+    }
+  ]
+}

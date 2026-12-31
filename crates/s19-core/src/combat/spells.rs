@@ -1,15 +1,15 @@
-// Modified by jcc-s19-sim: apply violin and fourth-shot ratios from the selected table.
+// Modified by jcc-s19-sim: use the selected ratios and sample opening actions without a replay.
 use super::hits::Allocation;
 use super::*;
 use crate::study::calibrated::Amount;
 use crate::{grid::center, study::calibrated, unit::mul_div};
 
-fn replacement(key: usize) -> Option<(i32, i32, [i32; 3])> {
+fn replacement(key: usize, ruleset: crate::profile::Ruleset) -> Option<(i32, i32, [i32; 3])> {
     Some(match key {
-        36 => (3, 200, [80, 120, 190]),
+        36 => (3, 200, ruleset.briar_slash()),
         54 => (2, 125, [235, 350, 1800]),
         63 => (3, 0, [175, 265, 2400]),
-        86 => (5, 100, [110, 165, 2000]),
+        86 => (5, 100, ruleset.tf_card()),
         _ => return None,
     })
 }
@@ -63,6 +63,9 @@ impl Fight {
         if key == 93 {
             return;
         }
+        if let Some(first) = self.first_actions.get_mut(i) {
+            first.attack_target.get_or_insert(j);
+        }
         if let Some(log) = &mut self.ledger {
             log.attacks.push((t, i, j));
         }
@@ -114,7 +117,7 @@ impl Fight {
             u.heal(u.ranked([12, 16, 25, 34]) * p / 100 + u.max / 100, t)
         }
         if flurry {
-            raw = 3 * u.ranked([35, 53, 80, 135]) * ad_x2 / 200;
+            raw = 3 * u.ranked(u.ruleset.ashe_arrow()) * ad_x2 / 200;
             u.flurry -= 1
         }
         u.attacks += 1;
@@ -215,8 +218,9 @@ impl Fight {
         let shotgun = calibrated && key == 54 && u.charges > 0;
         if u.charges > 0 {
             u.action = "empowered";
-            raw =
-                replacement(key).unwrap().2[z] * (if key == 86 { 2 * p } else { u.ad_x2() }) / 200;
+            raw = replacement(key, u.ruleset).unwrap().2[z]
+                * (if key == 86 { 2 * p } else { u.ad_x2() })
+                / 200;
             if shotgun {
                 raw = u.mixed([42, 63, 325, 0], [5, 7, 35, 0]);
             }
@@ -293,7 +297,7 @@ impl Fight {
         } else {
             [17, 26, 40][z]
         };
-        let bonus_bomb = u.ranked([37, 56, 84, 143]);
+        let bonus_bomb = u.ranked(u.ruleset.ziggs_passive());
         let (orbs, max) = (u.orbs, u.max);
         // Snapshot the whole empowered swing before Flickerblades or Titan
         // grants its next stack. Queue the spell packet in the same order.
@@ -496,6 +500,9 @@ impl Fight {
         }
         let utility = self.units[i].wears(Gear::Horn);
         let j = self.primary(i, target, foes);
+        if let Some(first) = self.first_actions.get_mut(i) {
+            first.cast_tick.get_or_insert(self.now);
+        }
         if let Some(log) = &mut self.ledger {
             log.casts
                 .push((self.now, i, if utility { -1 } else { j as i32 }));
@@ -558,10 +565,11 @@ impl Fight {
             }
             u.action = "utility";
             if t > 120 {
+                let horn_mana = u.ruleset.horn_legacy_mana();
                 let effects = &mut u.study.as_mut().unwrap().items;
                 effects.remove(Gear::Horn);
-                effects.mana_on_hit -= 2;
-                u.cap -= 130;
+                effects.mana_on_hit -= horn_mana;
+                u.cap -= u.ruleset.horn_extra_mana();
                 u.mana = u.mana.min(u.cap);
             }
             return;
@@ -697,7 +705,7 @@ impl Fight {
             self.emit(i, j, foes);
         }
         let u = &mut self.units[i];
-        if let Some((count, percent, _)) = replacement(key) {
+        if let Some((count, percent, _)) = replacement(key, u.ruleset) {
             u.charges = count;
             u.extra_speed = round(s.speed * percent);
             return;
@@ -810,7 +818,7 @@ impl Fight {
         let health_component = u.max * s.health_power / 100;
         let base = |v| mul_div(v, scale, 100) + health_component;
         let mut power = base(if calibrated && key == 92 && z == 2 {
-            6600
+            u.ruleset.smeech_circle()[2]
         } else {
             s.power[z]
         });
@@ -883,7 +891,7 @@ impl Fight {
                 85 | 88 | 90 | 93 => return self.finale(i, j, foes, power, critical),
                 89 => return self.lasers(i, j, power, critical),
                 91 => {
-                    let n = [8, 8, 32][z];
+                    let n = u.ruleset.rakan_feathers()[z];
                     let hit = Hit {
                         critical,
                         allocate: Allocation::Feathers(n),
@@ -1012,7 +1020,8 @@ impl Fight {
                 if key == 13 && fourth {
                     budget.ratio(275, 600)
                 } else if calibrated {
-                    calibrated::secondary(key, z, budget, s.power[z]).unwrap_or_else(fallback)
+                    calibrated::secondary(key, z, budget, s.power[z], self.tuning.ruleset)
+                        .unwrap_or_else(fallback)
                 } else {
                     fallback()
                 }

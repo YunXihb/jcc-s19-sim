@@ -213,7 +213,11 @@ impl Fight {
         if p.discs.len() < 5 {
             return;
         }
-        let burst = mul_div(p.discs.drain(..).sum(), 40, 100);
+        let burst = mul_div(
+            p.discs.drain(..).sum(),
+            self.tuning.ruleset.yuumi_burst_pct(),
+            100,
+        );
         p.disc_owner = None;
         let side = self.side(j);
         let mut rest = self.available(side);

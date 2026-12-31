@@ -191,3 +191,31 @@ fn original_eight_by_eight_aggregates_have_not_drifted() {
         }
     }
 }
+
+#[test]
+fn a_move_cannot_reroll_thief_or_change_the_opposing_loadout() {
+    let mut r: Request = serde_json::from_str(
+        r#"{"board":[
+        {"hero":"亚索","at":"A1","items":["秘法手套"]},
+        {"hero":"亚索","at":"A2","items":["秘法手套"]}],
+        "opponent":[{"hero":"布隆","at":"A4","items":["光明版秘法手套"]}]}"#,
+    )
+    .unwrap();
+    let loadouts = |r: &Request, seed| {
+        r.prepare()
+            .unwrap()
+            .with_inputs(seed, |inputs| inputs.gear.map(|g| g.to_vec()))
+    };
+    let old = r.clone();
+    r.board[0].at = "D7".into();
+    for seed in 0..8 {
+        let rolls = loadouts(&r, seed);
+        assert_eq!(loadouts(&old, seed), rolls);
+        let mut swapped = r.clone();
+        swapped.swap_sides();
+        let mut reverse = loadouts(&swapped, seed);
+        reverse.swap(0, 1);
+        assert_eq!(reverse, rolls);
+    }
+    assert!((1..8).any(|seed| loadouts(&r, seed) != loadouts(&r, 0)));
+}

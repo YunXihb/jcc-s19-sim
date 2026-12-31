@@ -1,0 +1,234 @@
+{
+  "schema": "opening-conditions/1",
+  "note": "ADR-004 提案用例。基线为 2026-12-30 对国服内核显式传参的结果。null 在此表示省略。",
+  "first_seed": 0,
+  "runs": 256,
+  "cases": [
+    {
+      "id": "gambler_gold",
+      "task": "IN-03",
+      "title": "投机者之刃的金币攻速",
+      "request": {
+        "augments": [],
+        "board": [
+          {
+            "at": "A4",
+            "hero": "盖伦",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "霞",
+            "items": [
+              6065
+            ]
+          }
+        ],
+        "opponent": [
+          {
+            "at": "A4",
+            "hero": "布隆",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "阿狸",
+            "items": []
+          }
+        ],
+        "profile": "jcc-19.4",
+        "round": "4-1",
+        "star": 2
+      },
+      "field": "board_options.gold",
+      "control": 0,
+      "treatment": 30,
+      "baseline": [
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 5607250,
+          "first_hp_sum": 315757
+        },
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 5157000,
+          "first_hp_sum": 340372
+        }
+      ]
+    },
+    {
+      "id": "collab",
+      "task": "IN-04",
+      "title": "合奏组合 0",
+      "request": {
+        "augments": [],
+        "board": [
+          {
+            "at": "A3",
+            "hero": "塔里克",
+            "items": []
+          },
+          {
+            "at": "A6",
+            "hero": "卡蜜尔",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "伊泽瑞尔",
+            "items": []
+          }
+        ],
+        "opponent": [
+          {
+            "at": "A4",
+            "hero": "布隆",
+            "items": []
+          },
+          {
+            "at": "A5",
+            "hero": "古拉加斯",
+            "items": []
+          },
+          {
+            "at": "D3",
+            "hero": "韦鲁斯",
+            "items": []
+          }
+        ],
+        "profile": "jcc-19.4",
+        "round": "4-1",
+        "star": 2
+      },
+      "field": "collab",
+      "control": null,
+      "treatment": 0,
+      "baseline": [
+        {
+          "wins": 0,
+          "draws": 0,
+          "duration_ms_sum": 7427000,
+          "first_hp_sum": 0
+        },
+        {
+          "wins": 10,
+          "draws": 2,
+          "duration_ms_sum": 7118500,
+          "first_hp_sum": 0
+        }
+      ]
+    },
+    {
+      "id": "fourcing",
+      "task": "IN-02",
+      "title": "四之力的指定持有者",
+      "request": {
+        "augments": [
+          "fourcing"
+        ],
+        "board": [
+          {
+            "at": "A4",
+            "hero": "盖伦",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "霞",
+            "items": [
+              2010
+            ]
+          }
+        ],
+        "opponent": [
+          {
+            "at": "A4",
+            "hero": "布隆",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "阿狸",
+            "items": []
+          }
+        ],
+        "profile": "jcc-19.4",
+        "round": "4-1",
+        "star": 2
+      },
+      "field": "board.1.four_cost_bonus",
+      "control": false,
+      "treatment": true,
+      "baseline": [
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 5377250,
+          "first_hp_sum": 321666
+        },
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 5377250,
+          "first_hp_sum": 350338
+        }
+      ]
+    },
+    {
+      "id": "investment_strategy",
+      "task": "IN-02",
+      "title": "投资策略的累计利息",
+      "request": {
+        "augments": [
+          "investment_strategy"
+        ],
+        "board": [
+          {
+            "at": "A4",
+            "hero": "盖伦",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "霞",
+            "items": []
+          }
+        ],
+        "opponent": [
+          {
+            "at": "A4",
+            "hero": "布隆",
+            "items": []
+          },
+          {
+            "at": "D4",
+            "hero": "阿狸",
+            "items": []
+          }
+        ],
+        "profile": "jcc-19.4",
+        "round": "4-1",
+        "star": 2
+      },
+      "field": "board_options.history.interest",
+      "control": 0,
+      "treatment": 20,
+      "baseline": [
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 7226000,
+          "first_hp_sum": 242085
+        },
+        {
+          "wins": 256,
+          "draws": 0,
+          "duration_ms_sum": 7226000,
+          "first_hp_sum": 294474
+        }
+      ]
+    }
+  ]
+}

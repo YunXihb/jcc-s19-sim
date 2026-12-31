@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: select frenzy timing and the synthesizer shield factor.
 //! Singleton effects for the reviewed profile. Keep initial choices stable
 //! across movement, then reevaluate proximity against the current positions.
 use super::*;
@@ -127,7 +128,10 @@ impl Fight {
     pub(super) fn disco_cast(&mut self, i: usize) {
         let side = self.side(i);
         let s = &mut self.teams[side].special;
-        if s.frenzy || s.disco != Some(i) || self.units[i].casts != 5 {
+        if s.frenzy
+            || s.disco != Some(i)
+            || self.units[i].casts != self.tuning.ruleset.disco_trigger_casts()
+        {
             return;
         }
         s.frenzy = true;
@@ -204,7 +208,7 @@ impl Unit {
             return;
         };
         if total > 0 {
-            self.protect_for(mul_div(total, 40, 100), t, 16)
+            self.protect_for(mul_div(total, self.ruleset.garen_synth_pct(), 100), t, 16)
         }
     }
 }

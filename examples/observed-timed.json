@@ -1,0 +1,76 @@
+{
+  "request": {
+    "profile": "jcc-19.4",
+    "seed": 9000,
+    "round": "2-1",
+    "star": 1,
+    "board": [
+      {"hero": "凯南", "star": 2, "at": "A4", "timed_items": [{"at_ms": 12500, "item": "负极斗篷"}]},
+      {"hero": "芸阿娜", "at": "D7", "timed_items": [{"at_ms": 1500, "item": "反曲之弓"}]}
+    ],
+    "opponent": [
+      {"hero": "萨勒芬妮", "at": "D7"},
+      {"hero": "吉格斯", "at": "D6"},
+      {"hero": "萨勒芬妮", "at": "D5"}
+    ],
+    "board_options": {"level": 3},
+    "opponent_options": {"level": 3}
+  },
+  "runs": 256,
+  "actual": {
+    "outcome": "opponent",
+    "duration_ms": 27333,
+    "units": [
+      {"actor": 1, "damage": 1085},
+      {"actor": 0, "damage": 767}
+    ],
+    "health": [
+      {"actor": 0, "at_ms": 0, "percent": 95.3},
+      {"actor": 0, "at_ms": 1000, "percent": 89.1},
+      {"actor": 0, "at_ms": 2000, "percent": 93.8},
+      {"actor": 0, "at_ms": 3000, "percent": 90.6},
+      {"actor": 0, "at_ms": 4000, "percent": 89.1},
+      {"actor": 0, "at_ms": 5000, "percent": 89.1},
+      {"actor": 0, "at_ms": 6000, "percent": 89.1},
+      {"actor": 0, "at_ms": 7000, "percent": 89.1},
+      {"actor": 0, "at_ms": 8000, "percent": 82.8},
+      {"actor": 0, "at_ms": 9000, "percent": 73.4},
+      {"actor": 0, "at_ms": 10000, "percent": 42.2},
+      {"actor": 0, "at_ms": 11000, "percent": 26.6},
+      {"actor": 0, "at_ms": 12000, "percent": 21.9},
+      {"actor": 0, "at_ms": 13000, "percent": 21.9},
+      {"actor": 0, "at_ms": 14000, "percent": 23.4},
+      {"actor": 0, "at_ms": 15000, "percent": 23.4},
+      {"actor": 0, "at_ms": 16000, "percent": 17.2},
+      {"actor": 0, "at_ms": 17000, "percent": 15.6},
+      {"actor": 0, "at_ms": 18000, "percent": 10.9},
+      {"actor": 1, "at_ms": 0, "percent": 95.3},
+      {"actor": 1, "at_ms": 1000, "percent": 96.9},
+      {"actor": 1, "at_ms": 2000, "percent": 96.9},
+      {"actor": 1, "at_ms": 3000, "percent": 96.9},
+      {"actor": 1, "at_ms": 4000, "percent": 96.9},
+      {"actor": 1, "at_ms": 5000, "percent": 96.9},
+      {"actor": 1, "at_ms": 6000, "percent": 96.9},
+      {"actor": 1, "at_ms": 7000, "percent": 96.9},
+      {"actor": 1, "at_ms": 8000, "percent": 96.9},
+      {"actor": 1, "at_ms": 9000, "percent": 96.9},
+      {"actor": 1, "at_ms": 10000, "percent": 96.9},
+      {"actor": 1, "at_ms": 11000, "percent": 95.3},
+      {"actor": 1, "at_ms": 13000, "percent": 95.3},
+      {"actor": 1, "at_ms": 14000, "percent": 95.3},
+      {"actor": 1, "at_ms": 15000, "percent": 95.3},
+      {"actor": 1, "at_ms": 16000, "percent": 95.3},
+      {"actor": 1, "at_ms": 17000, "percent": 95.3},
+      {"actor": 1, "at_ms": 18000, "percent": 95.3},
+      {"actor": 1, "at_ms": 19000, "percent": 73.4},
+      {"actor": 1, "at_ms": 20000, "percent": 70.3},
+      {"actor": 1, "at_ms": 21000, "percent": 67.2},
+      {"actor": 1, "at_ms": 22000, "percent": 60.9},
+      {"actor": 1, "at_ms": 23000, "percent": 56.3},
+      {"actor": 1, "at_ms": 24000, "percent": 56.3},
+      {"actor": 1, "at_ms": 25000, "percent": 53.1},
+      {"actor": 1, "at_ms": 26000, "percent": 48.4},
+      {"actor": 1, "at_ms": 27000, "percent": 20.3}
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "jcc-observations/1",
+  "sources": [
+    {"id":"cola12","label":"可乐 · 12 月 12 日","url":"https://www.bilibili.com/video/BV19NywzXET1/"},
+    {"id":"cola21","label":"可乐 · 12 月 21 日","url":"https://www.bilibili.com/video/BV155UZzfExf/"},
+    {"id":"mumu19","label":"木木ney · 12 月 19 日","url":"https://www.bilibili.com/video/BV1EUU5z2Edd/"},
+    {"id":"xppp18","label":"xppp · 12 月 18 日","url":"https://www.bilibili.com/video/BV1uzUaz2EpA/"},
+    {"id":"cola06","label":"可乐 · 12 月 6 日","url":"https://www.bilibili.com/video/BV1d6CTzgExe/"}
+  ],
+  "clips": {
+    "A":{"file":"cola-A.mp4","source":"cola12","offset_s":150,"seconds":180},
+    "B":{"file":"cola-B.mp4","source":"cola12","offset_s":325,"seconds":315},
+    "V":{"file":"cola-V.mp4","source":"cola21","offset_s":120,"seconds":255,"stage_hidden":true},
+    "X":{"file":"xppp-X.mp4","source":"xppp18","offset_s":180,"seconds":205,"exclude_tail_ms":185000},
+    "Y":{"file":"xppp-Y.mp4","source":"xppp18","offset_s":365,"seconds":235},
+    "L":{"file":"xppp-L.mp4","source":"xppp18","offset_s":1260,"seconds":240},
+    "T":{"file":"mumu-T.mp4","source":"mumu19","offset_s":300,"seconds":180,"negative_control":true},
+    "M":{"file":"mumu-M.mp4","source":"mumu19","offset_s":705,"seconds":360},
+    "Z":{"file":"xppp-Z.mp4","source":"xppp18","offset_s":605,"seconds":300},
+    "H":{"file":"cola-H.mp4","source":"cola06","offset_s":300,"seconds":300,"holdout":true},
+    "I":{"file":"cola-I.mp4","source":"cola06","offset_s":1240,"seconds":360,"holdout":true}
+  },
+  "rounds": [
+    {"clip":"A","stage":"2-1","start_ms":85667,"end_ms":100000,"outcome":"board","damage":[2268,491,212],"case":0,"note":"按开战时可见装备。凯隐后续两次装备槽变化与强化待核对。","gear_frames":[
+      {"at_ms":60530,"actor":1,"item":"光明版巨人捕手"},
+      {"at_ms":64318,"actor":1,"item":"反曲之弓"}
+    ]},
+    {"clip":"A","stage":"2-2","start_ms":155000,"end_ms":176333,"outcome":"opponent","damage":[3021,763,342,228],"note":"对手装备待核对"},
+    {"clip":"B","stage":"2-3","start_ms":47667,"end_ms":66667,"outcome":"opponent","damage":[2016,925,492,211],"note":"开局切至其他棋盘"},
+    {"clip":"B","stage":"2-5","start_ms":157667,"end_ms":172000,"outcome":"board","damage":[2737,509,362,324],"note":"开局装备与条件待核对"},
+    {"clip":"B","stage":"2-6","start_ms":234333,"end_ms":259333,"outcome":"board","damage":[5488,860,595,558,365],"note":"开局装备与条件待核对"},
+    {"clip":"V","stage":"2-1","start_ms":109000,"end_ms":142333,"outcome":"board","damage":[2407,1502,1286,695],"note":"菜单遮挡，回合号人工推断"},
+    {"clip":"V","stage":"2-2","start_ms":187000,"end_ms":206000,"outcome":"board","damage":[1135,924,714,499],"note":"切换棋盘，回合号人工推断"},
+    {"clip":"X","stage":"2-1","start_ms":116333,"end_ms":null,"outcome":"opponent","damage":[220],"case":1,"note":"结尾遮挡，对手按外观和血条估计"},
+    {"clip":"Y","stage":"2-2","start_ms":2000,"end_ms":null,"outcome":"board","damage":[511],"case":2,"note":"结尾遮挡，首攻只有一个可能目标"},
+    {"clip":"Y","stage":"2-3","start_ms":67333,"end_ms":91333,"outcome":"board","damage":[1206,1146,710,352],"case":3,"note":"敌方前排暂按加里奥，站位有偏差"},
+    {"clip":"Y","stage":"2-5","start_ms":173667,"end_ms":191333,"outcome":"opponent","damage":[754,696,587,190],"note":"部分格位与装备待核对"},
+    {"clip":"Z","stage":"2-6","start_ms":4333,"end_ms":null,"outcome":null,"damage":[],"note":"画面遮挡，无法确认胜负与结算"},
+    {"clip":"Z","stage":"3-1","start_ms":139667,"end_ms":174333,"outcome":"opponent","damage":[2170,1096,991,904,887,398],"note":"双方格位待核对"},
+    {"clip":"Z","stage":"3-2","start_ms":237333,"end_ms":261000,"outcome":"opponent","damage":[1491,1083,468,184,144],"note":"双方格位待核对"},
+    {"clip":"L","stage":"4-2","start_ms":59667,"estimated_start":true,"end_ms":76333,"outcome":"board","damage":[2415,1790,1283,1092,1062,683,532],"note":"开战被商店遮挡，按部署倒计时估算起点"},
+    {"clip":"L","stage":"4-3","start_ms":138333,"end_ms":168333,"outcome":"board","damage":[5832,5273,2109,1628,1427,949,748],"note":"勉强辨认双方前排，远程与强化待核对"},
+    {"clip":"M","stage":"2-2","start_ms":44333,"end_ms":68000,"outcome":"board","damage":[1736,1345,826,793,592],"note":"短暂打开结算面板，双方装备待核对"},
+    {"clip":"M","stage":"2-3","start_ms":115000,"end_ms":135667,"outcome":"board","damage":[1317,1077,719,552,548],"note":"装备与场外加成待核对"},
+    {"clip":"M","stage":"2-5","start_ms":228333,"end_ms":262667,"outcome":"opponent","damage":[4282,1657,929,910,874],"note":"结算短暂可见，已加密取帧复核"},
+    {"clip":"M","stage":"2-6","start_ms":307333,"end_ms":336000,"outcome":"opponent","damage":[],"note":"左侧平台血条不参与胜负，未见伤害表"},
+    {"clip":"H","stage":"2-1","manual_start_s":48,"start_ms":48000,"end_ms":75333,"outcome":"opponent","damage":[1085,767],"note":"约 1.5 秒给芸阿娜反曲弓，12.5 秒给二星凯南斗篷。敌方中间格和强化待核对。","timed_case":true,"gear_frames":[
+      {"at_ms":49000,"actor":1,"item":"反曲之弓","effective_ms":1500},
+      {"at_ms":60000,"actor":0,"item":"负极斗篷","effective_ms":12500}
+    ]},
+    {"clip":"H","stage":"2-2","manual_start_s":125,"start_ms":124667,"end_ms":145000,"outcome":"opponent","damage":[],"note":"切换视角，未见完整结算"},
+    {"clip":"H","stage":"2-3","manual_start_s":197,"start_ms":196333,"end_ms":227000,"outcome":"board","damage":[],"note":"结算面板未展开"},
+    {"clip":"I","stage":"4-1","manual_start_s":37,"start_ms":36667,"end_ms":50667,"outcome":"board","damage":[5299,2473,745,678,554,442,402],"note":"后排与强化待核对"},
+    {"clip":"I","stage":"4-2","manual_start_s":123,"start_ms":123000,"end_ms":143000,"outcome":"board","damage":[7371,5486,1081,993,516,435,316],"note":"多件成装待核对"},
+    {"clip":"I","stage":"4-3","manual_start_s":190,"start_ms":189667,"end_ms":206667,"outcome":"opponent","damage":[5097,2752,653,557,333,185,126],"note":"换位与额外加成待核对"},
+    {"clip":"I","stage":"4-5","manual_start_s":293,"start_ms":293000,"end_ms":315667,"outcome":"board","damage":[8552,7458,1686,882,784,468,418,263],"note":"开局高费用棋子与装备待核对"}
+  ]
+}

@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: apply the selected aura and EDM damage coefficients.
 //! Side-wide effects use active members at deployment. Bonus packets carry
 //! Effect attribution so they cannot recursively create bounces or casts.
 use super::*;
@@ -111,8 +112,9 @@ impl Fight {
                     let same_row = self.units[i].cell / 7 == self.units[j].cell / 7;
                     let v = &mut self.units[j];
                     if coat && distance <= 1 {
-                        v.armor += 33;
-                        v.resist += 33;
+                        let aura = self.tuning.ruleset.randuins_aura();
+                        v.armor += aura;
+                        v.resist += aura;
                     }
                     if same_row && distance <= 2 {
                         if chalice {
@@ -320,7 +322,7 @@ impl Fight {
             u.max += plus;
         }
         if u.key == 21 && u.traits().edm {
-            let power = u.ranked([50, 75, 115, 200]) * u.power / 100;
+            let power = u.ranked(u.ruleset.jax_edm()) * u.power / 100;
             let origin = u.cell;
             for goal in self.nearest(i, foes).into_iter().take(2) {
                 let mut line: Vec<_> = foes

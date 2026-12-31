@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: support per-ruleset Arcanist, Hitmaker, Jazz and K/DA constants.
 //! Distinct bearers set the breakpoint. Personal bonuses still refer to
 //! individual copies. Heartsteel selectors count their own guest and emblems.
 use super::{Gear, Model, OpeningChoices};
@@ -91,13 +92,8 @@ impl Gear {
         })
     }
 }
-pub(crate) fn arcanist_bonus(member: bool, count: usize) -> i32 {
-    let tier = (count / 2).min(3);
-    if member {
-        25 * tier as i32
-    } else {
-        [0, 12, 18, 30][tier]
-    }
+pub(crate) fn arcanist_bonus(member: bool, count: usize, ruleset: crate::profile::Ruleset) -> i32 {
+    ruleset.arcanist_bonus(member, count)
 }
 
 pub(crate) fn membership(key: usize, items: &[Gear], model: Model) -> u32 {
@@ -167,6 +163,7 @@ pub(crate) struct Lineup {
     pub stars: usize,
     pub jazz_health: i32,
     pub jazz_amp: i32,
+    jazz_member_extra: i32,
     pub featured: u32,
     pub player: i32,
     pub spotlight: Option<i32>,
@@ -180,6 +177,7 @@ impl Lineup {
         model: Model,
         c: &[usize; 27],
         choices: OpeningChoices,
+        ruleset: crate::profile::Ruleset,
     ) -> Self {
         let mut levels = [0; 94];
         let mut candidates = Vec::new();
@@ -210,16 +208,18 @@ impl Lineup {
             chosen |= 1u32 << cell;
         }
         let active = active_total(c, stars, team, choices.guests) as i32;
-        let (health, amp) = match c[20] {
-            0 | 1 => (0, 0),
-            2 => (100, 100),
-            3 => (150, 150),
-            _ => (200, 175),
+        let (health, amp, jazz_member_extra) = match c[20] {
+            0 | 1 => (0, 0, 0),
+            2 => (100, 100, 0),
+            3 => (150, 150, 0),
+            _ if ruleset.is_jcc() => (150, 150, ruleset.jazz_member_extra()),
+            _ => (200, 175, 0),
         };
         Self {
             stars,
             jazz_health: health * active,
             jazz_amp: amp * active,
+            jazz_member_extra,
             featured: chosen,
             player: i32::from(choices.player),
             spotlight: choices.spotlight,
@@ -237,8 +237,14 @@ impl Lineup {
         let member = |i: usize| groups & (1u32 << i) != 0;
         let front = cell < 14;
         if self.jazz_amp != 0 {
-            u.amp += round(self.jazz_amp);
-            let bonus = mul_div(u.max, self.jazz_health, 10_000);
+            let scale = 100
+                + if member(20) {
+                    self.jazz_member_extra
+                } else {
+                    0
+                };
+            u.amp += round(self.jazz_amp * scale / 100);
+            let bonus = mul_div(u.max, self.jazz_health * scale / 100, 10_000);
             u.max += bonus;
             u.hp += bonus;
         }
@@ -257,7 +263,7 @@ impl Lineup {
         if c[21] >= 2 && member(21) {
             u.bonus += if self.featured & (1 << cell) != 0 {
                 if c[21] >= 4 {
-                    40
+                    u.ruleset.hitmaker_four_ad()
                 } else {
                     20
                 }
@@ -412,7 +418,11 @@ impl Unit {
             let next = if t == 64 {
                 0
             } else {
-                self.shield_amount(mul_div(self.max, 12 * a.song, 10_000))
+                self.shield_amount(mul_div(
+                    self.max,
+                    self.ruleset.kda_shield_pct() * a.song,
+                    10_000,
+                ))
             };
             self.shield += next - old;
             self.study.as_mut().unwrap().traits.song_shield = next;

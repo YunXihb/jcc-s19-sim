@@ -1,0 +1,267 @@
+// Only trusted templates produce markup. File data, titles and notes are escaped.
+const tabs = [
+  ['edit', '阵容编辑', 'board'],
+  ['replay', '战斗回放', 'film'],
+  ['lab', '方案对比', 'compare'],
+  ['actual', '实战对照', 'target'],
+];
+function renderPage() {
+  $('#nav').innerHTML = tabs
+    .map(([id, label, symbol]) =>
+      btn(
+        'nav',
+        label,
+        symbol,
+        'nav-item ' + (state.page === id ? 'current' : ''),
+        id,
+        state.page === id ? 'aria-current="page"' : ''
+      )
+    )
+    .join('');
+  $('#tools').innerHTML = btn('files', '方案库', 'folder', 'btn plain') + tool('about', '推演说明', 'info');
+  const active =
+    state.page === 'replay'
+      ? state.report.opening.request
+      : state.page === 'actual'
+        ? state.metrics?.request
+        : null;
+  const shown = active || state.request;
+  $('#version').textContent = '· ' + profiles[shown.profile] + (shown.kennen_block ? ' · 减伤实验' : '');
+  document.title = tabs.find((t) => t[0] === state.page)[1] + ' · AlphaJCC';
+  if (state.page === 'edit') {
+    main.innerHTML = editorPage();
+    updateEditor();
+  } else if (state.page === 'replay') renderReplay();
+  else if (state.page === 'lab') renderLab();
+  else renderActual();
+}
+async function go(page) {
+  if (page !== 'actual') cancelScan();
+  if (state.page === 'replay') pause();
+  if (state.page === 'actual') evidence.node?.pause?.();
+  if (page === 'replay' && !state.report) return simulate(false);
+  state.page = page;
+  if (page === 'lab' && !state.experiment) return startLab();
+  renderPage();
+}
+actions.nav = go;
+function ensureReady() {
+  if (sides.some((s) => !state.request[s].length)) throw Error('双方都需要至少一枚棋子');
+}
+actions.pin = () => {
+  ensureReady();
+  state.baseline = current();
+  state.experiment = null;
+  if (player.context) state.report = null;
+  writeLocal('base', state.baseline);
+  notify('已固定基准，可以调整当前阵容后进入方案对比');
+  updateEditor();
+};
+actions.save = () =>
+  dialog(
+    '保存到本机',
+    `<label class="stack">方案名称<input id="save-name" maxlength="40" value="${esc(state.name)}" autofocus></label>
+  <p class="hint">方案保存在当前浏览器，跨设备使用时可导出 JSON。</p>`,
+    btn('close', '取消') + btn('saveConfirmed', '保存', 'save', 'btn primary'),
+    'narrow'
+  );
+actions.saveConfirmed = () => {
+  ensureReady();
+  const name = $('#save-name').value.trim();
+  if (!name) throw Error('请输入方案名称');
+  state.name = name;
+  const entry = { ...current(), time: new Date().toLocaleString('zh-CN') };
+  state.saved.unshift(entry);
+  const saved = writeLocal('plans', state.saved);
+  persist();
+  modal.close();
+  updateEditor();
+  if (saved) notify('已保存到方案库');
+};
+actions.files = () =>
+  dialog(
+    '方案库',
+    `<div class="row gap8 wrap">${btn('import', '导入 JSON', 'upload')}${btn('export', '导出当前阵容', 'download')}${btn('json', '编辑 JSON', 'pencil')}</div>
+   <p class="hint">可导入阵容、战报中的初始阵容或实战对照记录。导入后可撤销。</p>
+   <h3>本机方案 <span class="muted">${state.saved.length}</span></h3>
+   <div class="saved-list">${
+     state.saved
+       .map(
+         (p, i) => `<div class="row saved-row">
+     <button ${act('loadSaved', i)}><b>${esc(p.name)}</b><small>${esc(describe(p.request))} · ${esc(p.time)}</small></button>
+     ${tool('exportSaved', '导出该方案', 'download', i)}${tool('dropSaved', '删除该方案', 'trash', i)}</div>`
+       )
+       .join('') || empty('保存的方案会显示在这里')
+   }</div>`
+  );
+actions.dropSaved = (value) =>
+  ask('删除方案', `仅移除浏览器里保存的「${state.saved[+value].name}」，当前棋盘保留。`, '删除', () => {
+    state.saved.splice(+value, 1);
+    writeLocal('plans', state.saved);
+    actions.files();
+  });
+actions.loadSaved = (value) => {
+  const p = state.saved[+value];
+  return loadFormation(p.request, p.name);
+};
+actions.exportSaved = (value) => download('jcc-' + state.saved[+value].name, state.saved[+value].request);
+actions.export = () => {
+  ensureReady();
+  download('jcc-' + state.name, state.request);
+};
+actions.import = () => {
+  $('#json-file').value = '';
+  $('#json-file').click();
+};
+actions.json = () =>
+  dialog(
+    '编辑阵容 JSON',
+    `<textarea id="json-input" spellcheck="false" aria-label="阵容 JSON">${esc(JSON.stringify(state.request, null, 2))}</textarea>`,
+    btn('close', '取消') + btn('applyJson', '校验并载入', 'check', 'btn primary'),
+    'wide'
+  );
+actions.applyJson = () => importJson($('#json-input').value, '自定义阵容');
+function importJson(text, name) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw Error('无法解析 JSON，请检查逗号和引号');
+  }
+  if (!parsed || typeof parsed !== 'object') throw Error('请选择有效的阵容 JSON');
+  if (parsed.schema === 'jcc-vision/1') return importMeasurements(parsed);
+  if (Array.isArray(parsed.cases)) return runCaseSet(parsed);
+  if (parsed.actual && parsed.request) return importCase(parsed, name);
+  const request = parsed.opening?.request ?? parsed.request ?? parsed;
+  return loadFormation(request, name.slice(0, 40));
+}
+$('#json-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    if (f.size > 24 * 1024 * 1024) throw Error('文件超出 24 MiB，请单独导入阵容');
+    await importJson(await f.text(), f.name.replace(/\.json$/i, ''));
+  } catch (err) {
+    fail(err);
+  }
+});
+actions.about = () => {
+  const active =
+    state.page === 'actual'
+      ? state.metrics?.batch.opening
+      : state.page === 'replay'
+        ? state.report?.opening
+        : null;
+  const assumptions = active?.assumptions || [
+    '当前是离线数值模型。国服实验参数调整部分基础面板和技能系数，索敌、技能时序等仍待手游录像校准。',
+    '羁绊按开局棋子和纹章预览。未输入的强化历史及特殊场外状态按内核默认值计算。',
+  ];
+  dialog(
+    'AlphaJCC · 推演说明',
+    `<p>双方各 4 排 7 列，A 排靠前。对方坐标以对方视角标注。点击空格再选棋子，或直接拖动上阵。选中棋子可调整星级和装备。</p>
+    <p>固定种子可重复一场战斗。设为基准后改动当前方案，可在相同种子下对比胜负变化。输出含护盾吸收，不含过量伤害。</p>
+    <p>回放快捷键使用空格暂停，方向键逐帧。编辑时可用 ⌘ / Ctrl + Z 撤销，Esc 退出选格。</p>
+    <h3>计算范围</h3>${assumptions.map((s) => `<p class="hint">${esc(s)}</p>`).join('')}
+    <p class="hint">v${esc(data.version)} · 每步 ${data.tick_ms} ms · 本地离线运行。媒体文件仅在浏览器内打开。</p>`,
+    btn('observations', '实战样本', 'film') + btn('audit', '数值校准', 'target', 'btn primary')
+  );
+};
+async function invoke(fn, ...args) {
+  if (!fn || state.busy) return;
+  try {
+    await fn(...args);
+  } catch (err) {
+    fail(err);
+  }
+}
+document.addEventListener('click', (e) => {
+  if (ignoreClick) return;
+  const el = e.target.closest('[data-act]');
+  if (el && !el.disabled) invoke(actions[el.dataset.act], el.dataset.value, el, e);
+});
+for (const [event, registry] of [
+  ['change', changes],
+  ['input', inputs],
+]) {
+  document.addEventListener(event, (e) => invoke(registry[e.target.dataset[event]], e.target, e));
+}
+document.addEventListener('keydown', (e) => {
+  if (state.busy) return;
+  if (e.key === 'Enter' && modal.open && e.target.id === 'save-name') {
+    e.preventDefault();
+    return invoke(actions.saveConfirmed);
+  }
+  if (e.target.closest('input,textarea,select,video') || modal.open) return;
+  const g = e.target.closest('g[data-act]');
+  if (g && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    return invoke(actions[g.dataset.act], g.dataset.value, g, e);
+  }
+  if (state.page === 'edit') {
+    if (e.key === 'Escape') {
+      state.arm = state.move = null;
+      stopDrag();
+      updateEditor();
+    }
+    if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      invoke(e.shiftKey ? actions.redo : actions.undo);
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      invoke(actions.remove);
+    }
+  } else if (state.page === 'replay') {
+    if (e.key === ' ') {
+      e.preventDefault();
+      invoke(actions.play);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      invoke(actions.frame, e.key === 'ArrowLeft' ? '-1' : '1');
+    }
+  }
+});
+async function init() {
+  data = await api('bootstrap');
+  if (data.schema !== 'jcc-studio/1') throw Error('工作台版本不匹配，请重新启动服务');
+  heroes = new Map(data.catalog.heroes.map((h) => [h.id, h]));
+  items = new Map(data.catalog.items.map((x) => [x.id, x]));
+  traits = new Map(data.catalog.traits.map((x) => [x.id, x]));
+  tiles = data.grid.cells;
+  byPos = new Map(tiles.map((t) => [t.side + t.at, t]));
+  state.saved = readLocal('plans', []);
+  state.baseline = readLocal('base', null);
+  state.cases = readLocal('cases', []);
+  const draft = readLocal('draft', null);
+  if (draft && tiles[draft.cell]) {
+    try {
+      await commit(draft.request, { ...draft, reset: true, record: false });
+      return;
+    } catch {
+      notify('上次草稿与当前规则不兼容，已载入示例', true);
+    }
+  }
+  const p = data.presets[0];
+  await commit(p.request, { name: p.name, cell: preferredCell(p.request), record: false, reset: true });
+}
+async function openLanding() {
+  if (location.hash === '#samples') {
+    await go('actual');
+    actions.observations();
+  } else if (location.hash === '#calibration') {
+    actions.audit();
+  } else if (location.hash === '#case-h') {
+    await actions.openTimed();
+  }
+}
+init()
+  .then(async () => {
+    window.addEventListener('hashchange', () => invoke(openLanding));
+    await openLanding();
+  })
+  .catch((err) => {
+    main.innerHTML = empty(readable(err));
+    console.error(err);
+  })
+  .finally(() => main.setAttribute('aria-busy', 'false'));

@@ -4,7 +4,7 @@ use crate::{
     input::{Member, Prepared, Request, TraitCount, MODEL},
 };
 use s19sim::{
-    combat::{DamageRecord, Frame, Ledger, Movement, ResultData, Stun, Summon, LIMIT},
+    combat::{DamageRecord, Frame, Gear, Ledger, Movement, ResultData, Stun, Summon, LIMIT},
     rng::Random,
 };
 use serde::Serialize;
@@ -12,7 +12,7 @@ use serde::Serialize;
 pub const STEP_MS: i32 = 250;
 pub const UPSTREAM: &str = "c2856c45a23456cce6ed61591aa67625d52704ae";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {
     Board,
@@ -90,7 +90,16 @@ pub struct Launch {
     pub target: Option<usize>,
 }
 #[derive(Debug, Serialize)]
+pub struct EquipmentChange {
+    pub tick: i32,
+    pub actor: usize,
+    pub item: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<u32>,
+}
+#[derive(Debug, Serialize)]
 pub struct Replay {
+    pub equipment: Vec<EquipmentChange>,
     pub frames: Vec<Snapshot>,
     pub movements: Vec<Movement>,
     pub stuns: Vec<Stun>,
@@ -117,8 +126,20 @@ impl Prepared {
             "离线估算。索敌、时间步和技能几何沿用上游模型，未经手游实战录像验收。",
             "羁绊按开局形态和纹章显示，未计强化引起的变形。特殊效果待核验，历史和局外奖励取默认值。",
         ];
+        if !self.gear_events.is_empty() {
+            assumptions.push("包含约定的中途穿装。向上对齐到最近的 250 毫秒，持有者已阵亡或战斗已结束则跳过。若时间来自录像，只能用于事后复盘。");
+        }
+        if self.tuning.kennen_block.use_star_tooltip {
+            assumptions
+                .push("格挡实验已开启。凯南二、三星按图鉴展开文本去掉固定 7 点减伤，尚未验证。");
+        }
+        if self.tuning.kennen_block.share_seraphine_channel {
+            assumptions.push(
+                "格挡实验已开启。萨勒芬妮同次施法的连续伤害对凯南只触发一次固定减伤，尚未验证。",
+            );
+        }
         if self.tuning.ruleset == crate::Ruleset::Jcc {
-            assumptions.push("国服实验参数只调整基础面板和烬的指定技能系数。其他技能、装备和羁绊效果沿用 TFT 19.1C。");
+            assumptions.push("国服实验参数已对齐 19.4 基础面板及已核对的英雄技能、装备与羁绊数值；索敌、时间步、几何与未核验机制仍沿用 TFT 19.1C。");
         }
         if self.tuning.through_width_permille != 1000 {
             assumptions.push("修改了 through 直线判定的宽度，此项为几何实验。");
@@ -135,6 +156,23 @@ impl Prepared {
             .any(|(t, o)| t.traits.iter().any(|g| g.id == 511 && g.tier > 0) && o.idol.is_none())
         {
             assumptions.push("摇滚恶魔已达到门槛，未给雕像位置时按内核的自动选格规则处理。");
+        }
+        let has_gear = |pred: fn(Gear) -> bool| {
+            self.teams
+                .iter()
+                .flat_map(|t| &t.gear)
+                .flatten()
+                .copied()
+                .any(pred)
+        };
+        if has_gear(|g| matches!(g, Gear::Thief | Gear::RadiantThief)) {
+            assumptions.push("秘法手套 / 光明版秘法手套在每局按随机种子抽取两件随机装备。");
+        }
+        if has_gear(|g| g == Gear::Gambler) {
+            assumptions.push("投机者之刃未传金币存款时按 0 金币计算额外攻速。");
+        }
+        if has_gear(|g| g == Gear::CappaJuice) {
+            assumptions.push("帽子饮品按开局 0 层帽子计算。");
         }
         Opening {
             schema: "jcc-s19-sim/1",
@@ -155,17 +193,17 @@ impl Prepared {
     }
 
     pub(crate) fn fast(&self, seed: u32) -> ResultData {
-        self.battle()
-            .resolve_opening(&mut Random::seed(&[seed]), MODEL, self.inputs())
+        self.with_inputs(seed, |inputs| {
+            self.battle()
+                .resolve_opening(&mut Random::seed(&[seed]), MODEL, inputs)
+        })
     }
 
     pub fn simulate(&self, seed: u32, include_replay: bool) -> Result<Report<'_>, String> {
-        let (mut run, mut log) = self.battle().review(
-            &mut Random::seed(&[seed]),
-            MODEL,
-            self.inputs(),
-            include_replay,
-        );
+        let (mut run, mut log) = self.with_inputs(seed, |inputs| {
+            self.battle()
+                .review(&mut Random::seed(&[seed]), MODEL, inputs, include_replay)
+        });
         let hits = log.damage.take().ok_or("缺少伤害账本")?;
         let mut scores = vec![];
         for m in self.teams.iter().flat_map(|t| &t.members) {
@@ -323,7 +361,28 @@ impl Replay {
                 target: usize::try_from(target).ok(),
             })
             .collect();
+        let item_id = |gear| {
+            crate::catalog::CATALOG
+                .items
+                .iter()
+                .find(|i| i.tag == gear)
+                .map(|i| i.id)
+                .ok_or("穿装事件引用了未知装备")
+        };
+        let equipment = log
+            .equipment
+            .into_iter()
+            .map(|(tick, actor, item, part)| {
+                Ok(EquipmentChange {
+                    tick,
+                    actor,
+                    item: item_id(item)?,
+                    replaces: part.map(item_id).transpose()?,
+                })
+            })
+            .collect::<Result<_, String>>()?;
         Ok(Self {
+            equipment,
             frames,
             attacks,
             casts,

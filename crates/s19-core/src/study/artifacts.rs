@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: use ruleset-selected Forbidden Idol shield conversion.
 //! Stateful item bonuses for the optional calibrated profile. Only holders
 //! need the counters and the deferred-damage buffer.
 use super::{Gear, Study};
@@ -92,7 +93,7 @@ impl Unit {
     pub(crate) fn shield_amount(&mut self, amount: i32) -> i32 {
         let total = self.received(amount);
         if self.wears(ForbiddenIdol) && self.hp > 0 {
-            let hp = total * 40 / 100;
+            let hp = total * self.ruleset.forbidden_idol_pct() / 100;
             self.max += hp;
             self.hp += hp;
             total - hp

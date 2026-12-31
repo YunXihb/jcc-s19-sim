@@ -2,11 +2,13 @@ use crate::board::{Side, Tile, HALF};
 use crate::catalog::{Reference, CATALOG};
 use s19sim::{
     combat::{
-        Augment, AugmentHistory, Battle, Gear, InstrumentCoverage, Model, OpeningChoices,
-        Selection, StudyInputs,
+        Augment, AugmentHistory, Battle, Gear, GearEvent, InstrumentCoverage, Model,
+        OpeningChoices, Selection, StudyInputs,
     },
-    profile::{Ruleset, Tuning},
+    profile::{KennenBlock, Ruleset, Tuning},
+    rng::Random,
     rules::{Piece, PVP, RULES},
+    season::items::Holder,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,6 +42,8 @@ pub struct Request {
     pub review: bool,
     #[serde(default = "default_width")]
     pub through_width_permille: u16,
+    #[serde(default, skip_serializing_if = "KennenBlock::is_standard")]
+    pub kennen_block: KennenBlock,
     pub board: Vec<Placement>,
     pub opponent: Vec<Placement>,
     #[serde(default)]
@@ -60,6 +64,8 @@ pub struct Placement {
     pub star: Option<usize>,
     #[serde(default)]
     pub items: Vec<Reference>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timed_items: Vec<crate::timed::TimedItem>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -93,6 +99,8 @@ pub struct Member {
     pub at: String,
     pub cell: usize,
     pub items: Vec<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub timed_items: Vec<crate::timed::ScheduledItem>,
 }
 #[derive(Debug, Serialize)]
 pub struct TraitCount {
@@ -104,16 +112,31 @@ pub struct TraitCount {
     pub engine_group: Option<usize>,
 }
 
+#[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub(crate) struct CanonicalOptions {
+    level: u8,
+    idol: Option<i32>,
+    copies: Vec<i32>,
+    spotlight: Option<i32>,
+    true_side: Option<bool>,
+    first_bias: Option<usize>,
+    second_bias: Option<usize>,
+    big_solo: bool,
+}
+
 pub(crate) struct Team {
     pub pieces: Vec<Piece>,
     pub gear: Vec<Vec<Gear>>,
+    gear_events: Vec<GearEvent>,
     pub choices: OpeningChoices,
     pub instruments: InstrumentCoverage,
     pub instrument_cells: Vec<i32>,
+    pub canonical_options: CanonicalOptions,
     pub members: Vec<Member>,
     pub traits: Vec<TraitCount>,
 }
 pub struct Prepared {
+    pub(crate) gear_events: Vec<GearEvent>,
     pub(crate) teams: [Team; 2],
     pub(crate) stage: usize,
     pub(crate) tuning: Tuning,
@@ -158,6 +181,7 @@ impl Team {
         let mut members = vec![];
         let mut pieces = vec![];
         let mut gear = vec![];
+        let mut gear_events = vec![];
         let mut groups: BTreeMap<u32, BTreeMap<usize, usize>> = BTreeMap::new();
         for (n, v) in placements.iter().enumerate() {
             let at = Tile::parse(&v.at)?;
@@ -175,6 +199,18 @@ impl Team {
             }
             for r in &v.items {
                 let item = CATALOG.item(r)?;
+                if matches!(item.tag, Gear::Thief | Gear::RadiantThief) && v.items.len() > 1 {
+                    return Err(format!(
+                        "{} 的 {} 占用全部三个装备格，不能与其他装备同装",
+                        h.name, item.name
+                    ));
+                }
+                if item.tag == Gear::Horn && h.key != 34 {
+                    return Err(format!("{} 只能由巴德携带", item.name));
+                }
+                if item.tag == Gear::ScrollOfTheBeast && !RULES.units[h.key].has(26) {
+                    return Err(format!("{} 只能由国风棋子携带", item.name));
+                }
                 if loadout
                     .iter()
                     .any(|&g| item.tag.conflicts(g) || (item.tag.component() && g.component()))
@@ -213,6 +249,14 @@ impl Team {
                 at: at.label(),
                 cell: at.global(side),
                 items: ids,
+                timed_items: crate::timed::prepare(
+                    &v.timed_items,
+                    base + n,
+                    h,
+                    &loadout,
+                    &mut gear_events,
+                )
+                .map_err(|e| format!("{} {} – {e}", h.name, at.label()))?,
             });
             pieces.push(Piece(h.key, rank, at.local(), vec![]));
             gear.push(loadout);
@@ -276,77 +320,138 @@ impl Team {
                 .map(|s| CATALOG.hero(s).map(|h| h.key))
                 .transpose()
         };
+        let spotlight = opt_cell(&opts.spotlight)?;
+        let true_side = opts.true_side.as_ref().map(|s| matches!(s, Track::B));
+        let first_bias = bias(&opts.first_bias)?;
+        let second_bias = bias(&opts.second_bias)?;
         let choices = Selection {
-            first: bias(&opts.first_bias)?,
-            second: bias(&opts.second_bias)?,
+            first: first_bias,
+            second: second_bias,
             big_solo: opts.big_solo,
             ..Default::default()
         }
         .checked_with_gear(&pieces, &gear, MODEL)?
-        .modifiers(
-            &pieces,
-            &gear,
-            MODEL,
-            opts.level,
-            opt_cell(&opts.spotlight)?,
-        )?
-        .with_true_side(
-            &pieces,
-            &gear,
-            MODEL,
-            opts.true_side.as_ref().map(|s| matches!(s, Track::B)),
-        )?
+        .modifiers(&pieces, &gear, MODEL, opts.level, spotlight)?
+        .with_true_side(&pieces, &gear, MODEL, true_side)?
         .with_idol(&pieces, &gear, MODEL, idol)?
         .with_copies(&pieces, &copies, MODEL)?;
+        let mut sorted_copies = copies;
+        sorted_copies.sort_unstable();
+        let canonical_options = CanonicalOptions {
+            level: opts.level,
+            idol,
+            copies: sorted_copies,
+            spotlight,
+            true_side,
+            first_bias,
+            second_bias,
+            big_solo: opts.big_solo,
+        };
 
         Ok(Self {
             pieces,
             gear,
+            gear_events,
             members,
             choices,
             traits,
             instruments,
             instrument_cells,
+            canonical_options,
         })
     }
 }
 
+/// Editing a draft may leave one side empty. No placeholder unit is inserted
+/// and incomplete drafts can never be passed to the combat model.
+#[derive(Debug, Serialize, Default)]
+pub struct DraftSide {
+    pub members: Vec<Member>,
+    pub traits: Vec<TraitCount>,
+    pub instruments: Vec<i32>,
+}
+
 impl Request {
-    pub fn prepare(&self) -> Result<Prepared, String> {
+    fn stage(&self) -> Result<usize, String> {
         check_star(self.star)?;
+        if self.profile != Ruleset::Jcc && !self.kennen_block.is_standard() {
+            return Err("凯南格挡实验只适用于国服规则，请关闭实验或改用 jcc-19.4".into());
+        }
         if !(250..=3000).contains(&self.through_width_permille) {
             return Err("through_width_permille 的实验范围为 250 至 3000".into());
         }
-        let stage = validate_round(&self.round)?;
-        let board = Team::new(Side::Board, &self.board, &self.board_options, 0, self.star)
-            .map_err(|e| format!("board – {e}"))?;
-        let opponent = Team::new(
-            Side::Opponent,
-            &self.opponent,
-            &self.opponent_options,
-            self.board.len(),
-            self.star,
-        )
-        .map_err(|e| format!("opponent – {e}"))?;
-        for (side, t, tags) in [
-            ("board", &board, &self.augments),
-            ("opponent", &opponent, &self.opponent_augments),
-        ] {
-            if tags.len() > 3 || tags.iter().collect::<BTreeSet<_>>().len() != tags.len() {
-                return Err(format!("{side} 的强化不可重复且至多三个"));
-            }
-            Augment::validate_forms(&t.pieces, &t.gear, tags, MODEL, t.choices.has_idol())
-                .and_then(|()| {
-                    AugmentHistory::default().check(&t.pieces, &t.gear, tags, t.choices, MODEL)
-                })
-                .map_err(|e| format!("{side} – {e}"))?;
+        validate_round(&self.round)
+    }
+    fn team(&self, side: Side) -> Result<Team, String> {
+        let (label, units, options, base, tags) = match side {
+            Side::Board => ("board", &self.board, &self.board_options, 0, &self.augments),
+            Side::Opponent => (
+                "opponent",
+                &self.opponent,
+                &self.opponent_options,
+                self.board.len(),
+                &self.opponent_augments,
+            ),
+        };
+        let t = Team::new(side, units, options, base, self.star)
+            .map_err(|e| format!("{label} – {e}"))?;
+        if tags.len() > 3 || tags.iter().collect::<BTreeSet<_>>().len() != tags.len() {
+            return Err(format!("{label} 的强化不可重复且至多三个"));
         }
+        let validation_gear: Vec<Vec<Gear>> = t
+            .gear
+            .iter()
+            .map(|g| match g.as_slice() {
+                [tag @ (Gear::Thief | Gear::RadiantThief)] => vec![*tag, *tag, *tag],
+                _ => g.clone(),
+            })
+            .collect();
+        Augment::validate_forms(
+            &t.pieces,
+            &validation_gear,
+            tags,
+            MODEL,
+            t.choices.has_idol(),
+        )
+        .and_then(|()| {
+            AugmentHistory::default().check(&t.pieces, &validation_gear, tags, t.choices, MODEL)
+        })
+        .map_err(|e| format!("{label} – {e}"))?;
+        Ok(t)
+    }
+    pub fn preview(&self) -> Result<[DraftSide; 2], String> {
+        self.stage()?;
+        let inspect = |side, empty| -> Result<DraftSide, String> {
+            if empty {
+                return Ok(DraftSide::default());
+            }
+            let t = self.team(side)?;
+            Ok(DraftSide {
+                members: t.members,
+                traits: t.traits,
+                instruments: t.instrument_cells,
+            })
+        };
+        Ok([
+            inspect(Side::Board, self.board.is_empty())?,
+            inspect(Side::Opponent, self.opponent.is_empty())?,
+        ])
+    }
+
+    pub fn prepare(&self) -> Result<Prepared, String> {
+        let stage = self.stage()?;
+        let mut board = self.team(Side::Board)?;
+        let mut opponent = self.team(Side::Opponent)?;
+        let mut gear_events = std::mem::take(&mut board.gear_events);
+        gear_events.append(&mut opponent.gear_events);
         Ok(Prepared {
+            gear_events,
             teams: [board, opponent],
             stage,
             request: self.clone(),
             tuning: Tuning {
                 ruleset: self.profile,
+                kennen_block: self.kennen_block,
                 through_width_permille: self.through_width_permille,
             },
         })
@@ -376,8 +481,85 @@ impl Prepared {
             instruments: self.teams.each_ref().map(|t| t.instruments),
             choices: self.teams.each_ref().map(|t| t.choices),
             tuning: self.tuning,
+            gear_events: &self.gear_events,
             augments: [&self.request.augments, &self.request.opponent_augments],
             ..Default::default()
         }
+    }
+    // Key the item stream by the roster. A move can also move auto-placed
+    // instruments, so neither coordinates nor derived coverage may enter it.
+    fn gear_signature(&self, side: usize) -> impl Ord {
+        let team = &self.teams[side];
+        let mut units: Vec<_> = team
+            .pieces
+            .iter()
+            .zip(&team.gear)
+            .map(|(p, g)| (p.0, p.1, g.clone()))
+            .collect();
+        units.sort_unstable();
+        let mut augs = if side == 0 {
+            self.request.augments.clone()
+        } else {
+            self.request.opponent_augments.clone()
+        };
+        augs.sort_unstable();
+        (units, augs, team.canonical_options.clone())
+    }
+    pub(crate) fn with_inputs<T>(&self, seed: u32, f: impl FnOnce(StudyInputs<'_>) -> T) -> T {
+        let has_thief = self.teams.iter().any(|t| {
+            t.gear
+                .iter()
+                .any(|g| matches!(g.as_slice(), [Gear::Thief | Gear::RadiantThief]))
+        });
+        if !has_thief {
+            return f(self.inputs());
+        }
+        let order = self.gear_signature(0).cmp(&self.gear_signature(1));
+        let expanded: [Vec<Vec<Gear>>; 2] = std::array::from_fn(|side| {
+            // Equal rosters use matched rolls. Distinct rosters retain their
+            // streams when swapping sides. Duplicate holders use input order.
+            let canon_side = if side == 0 {
+                order.is_gt()
+            } else {
+                order.is_lt()
+            };
+            let mut duplicates = std::collections::BTreeMap::new();
+            self.teams[side]
+                .pieces
+                .iter()
+                .zip(&self.teams[side].gear)
+                .map(|(p, g)| match g.as_slice() {
+                    [tag @ (Gear::Thief | Gear::RadiantThief)] => {
+                        let id = if *tag == Gear::Thief { 40 } else { 130 };
+                        let ordinal = duplicates.entry((p.0, p.1, id)).or_insert(0);
+                        let mut rng = Random::seed(&[
+                            seed,
+                            0x5448_4945,
+                            u32::from(canon_side),
+                            p.0 as u32,
+                            p.1 as u32,
+                            id as u32,
+                            *ordinal,
+                        ]);
+                        *ordinal += 1;
+                        Holder {
+                            items: vec![id],
+                            ..Default::default()
+                        }
+                        .loadout(&mut rng)
+                    }
+                    _ => g.clone(),
+                })
+                .collect()
+        });
+        f(StudyInputs {
+            gear: [&expanded[0], &expanded[1]],
+            instruments: self.teams.each_ref().map(|t| t.instruments),
+            choices: self.teams.each_ref().map(|t| t.choices),
+            tuning: self.tuning,
+            gear_events: &self.gear_events,
+            augments: [&self.request.augments, &self.request.opponent_augments],
+            ..Default::default()
+        })
     }
 }

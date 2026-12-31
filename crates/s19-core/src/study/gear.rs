@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: support per-ruleset item base stats and passive constants.
 //! Recorded opening items. Allocation and lookups are confined to the study.
 //! A component's flat health precedes team scaling. Opening mana comes last.
 use super::{Gear, Study};
@@ -21,7 +22,7 @@ pub(crate) struct Deployment {
 #[cfg(test)]
 mod stat_tests;
 
-#[derive(Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default, deny_unknown_fields)]
 struct Bonus {
@@ -32,6 +33,7 @@ struct Bonus {
     power: i32,
     attack: i32,
     crit: usize,
+    crit_extra: i32,
     amp: i32,
     regen: i32,
     vamp: i32,
@@ -64,7 +66,52 @@ static TABLE: LazyLock<BTreeMap<Gear, (&'static str, Bonus)>> = LazyLock::new(||
     entries
 });
 
+static JCC_TABLE: LazyLock<BTreeMap<Gear, (&'static str, Bonus)>> = LazyLock::new(|| {
+    let mut entries: BTreeMap<Gear, (&'static str, Bonus)> = TABLE
+        .iter()
+        .map(|(&k, (tag, b))| (k, (*tag, b.clone())))
+        .collect();
+    for change in crate::profile::item_changes() {
+        let key = Gear::deserialize(
+            serde::de::value::StrDeserializer::<serde::de::value::Error>::new(change.tag.as_str()),
+        )
+        .expect("unknown item tag in bundled JCC snapshot");
+        let bonus = &mut entries.get_mut(&key).expect("missing item entry").1;
+        let field = match change.field.as_str() {
+            "crit" => {
+                assert_eq!(
+                    bonus.crit as i32, change.old,
+                    "upstream item drift for {change:?}"
+                );
+                bonus.crit = usize::try_from(change.value).expect("negative critical chance");
+                continue;
+            }
+            "crit_extra" => &mut bonus.crit_extra,
+            "hp" => &mut bonus.hp,
+            "armor" => &mut bonus.armor,
+            "resist" => &mut bonus.resist,
+            "speed" => &mut bonus.speed,
+            "power" => &mut bonus.power,
+            "attack" => &mut bonus.attack,
+            "amp" => &mut bonus.amp,
+            "regen" => &mut bonus.regen,
+            "vamp" => &mut bonus.vamp,
+            "durability" => &mut bonus.durability,
+            _ => panic!("unrecognized item field in bundled JCC snapshot"),
+        };
+        assert_eq!(*field, change.old, "upstream item drift for {change:?}");
+        *field = change.value;
+    }
+    entries
+});
+
 impl Gear {
+    fn bonus(self, ruleset: crate::profile::Ruleset) -> &'static Bonus {
+        match ruleset {
+            crate::profile::Ruleset::Tft => &TABLE[&self].1,
+            crate::profile::Ruleset::Jcc => &JCC_TABLE[&self].1,
+        }
+    }
     pub(super) fn tag(self) -> &'static str {
         TABLE[&self].0
     }
@@ -74,8 +121,11 @@ impl Gear {
     pub(crate) fn health(self) -> i32 {
         TABLE[&self].1.hp
     }
+    pub(crate) fn health_for(self, ruleset: crate::profile::Ruleset) -> i32 {
+        self.bonus(ruleset).hp
+    }
 
-    pub(crate) fn health_pct(self) -> i32 {
+    pub(crate) fn health_pct_for(self, ruleset: crate::profile::Ruleset) -> i32 {
         match self {
             Self::TheIndomitable => 15,
             Self::RadiantWarmog => 36,
@@ -83,7 +133,8 @@ impl Gear {
             Self::RadiantSunfire => 16,
             Self::RadiantBramble => 12,
             Self::Warmog => 18,
-            Self::DragonClaw | Self::Bramble => 6,
+            Self::DragonClaw => ruleset.dragon_claw_hp_pct(),
+            Self::Bramble => 6,
             Self::Sunfire => 8,
             _ => 0,
         }
@@ -154,7 +205,7 @@ impl Effects {
 impl Study {
     pub(super) fn remove_component(&mut self, u: &mut Unit, part: Gear) {
         debug_assert!(part.component());
-        let base = &TABLE[&part].1;
+        let base = part.bonus(u.ruleset);
         self.items.remove(part);
         u.power -= base.power;
         u.regen -= base.regen;
@@ -163,18 +214,20 @@ impl Study {
         u.resist -= base.resist;
         u.bonus -= base.attack;
         u.crit -= base.crit;
+        self.items.crit_extra -= base.crit_extra;
         // Health is independently scaled with the roster in the timed study.
     }
 
     pub(super) fn install(&mut self, u: &mut Unit, item: Gear, legacy_aura: Option<i32>, gold: u8) {
         use Gear::*;
-        let b = &TABLE[&item].1;
+        let b = item.bonus(u.ruleset);
         self.add_artifact(item);
         self.items.flags[item as usize / 64] |= 1 << (item as usize % 64);
         u.vamp += b.vamp;
         u.armor += b.armor;
         u.resist += b.resist;
         u.crit += b.crit;
+        self.items.crit_extra += b.crit_extra;
         let speed = b.speed
             + if item == Gambler {
                 i32::from(gold.min(30))
@@ -213,8 +266,9 @@ impl Study {
             Vow | PromisedVow | RadiantVow => self.emergency += 1,
             Flickerblades => self.flicker = Some(0),
             RadiantAdaptive if matches!(u.stats().role, Role::Tank | Role::Fighter) => {
-                u.armor += 80;
-                u.resist += 80;
+                let def = u.ruleset.adaptive_tank_def(true);
+                u.armor += def;
+                u.resist += def;
             }
             RadiantAdaptive => {
                 u.power += 35;
@@ -227,8 +281,9 @@ impl Study {
             }
             RadiantRageblade => self.stacks = u.stats().speed,
             Adaptive if matches!(u.stats().role, Role::Tank | Role::Fighter) => {
-                u.armor += 30;
-                u.resist += 30;
+                let def = u.ruleset.adaptive_tank_def(false);
+                u.armor += def;
+                u.resist += def;
             }
             Adaptive => {
                 u.power += 10;
@@ -241,7 +296,7 @@ impl Study {
             }
             Frontman => self.items.next_frontman = 20,
             // The extra two mana are a legacy one-star measurement only.
-            Horn => self.items.mana_on_hit += 2,
+            Horn => self.items.mana_on_hit += u.ruleset.horn_legacy_mana(),
             Bloodthirster => u.vamp += 20,
             Gunblade => u.vamp += 15,
             Crownguard => self.received += 20,

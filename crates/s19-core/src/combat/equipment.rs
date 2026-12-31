@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: record successful timed equipment changes.
 //! Reactions to landed damage are resolved before death. They have no
 //! attack/cast label in the study and cannot be counted as isolated hits.
 use super::{Fight, Gear, GearEvent, Hit, Unit};
@@ -74,11 +75,15 @@ impl Fight {
             for k in roster {
                 let u = &mut self.units[k];
                 let am = is_mage(u);
-                u.power +=
-                    arcanist_bonus(am || k == event.holder, after) - arcanist_bonus(am, before);
+                u.power += arcanist_bonus(am || k == event.holder, after, u.ruleset)
+                    - arcanist_bonus(am, before, u.ruleset);
             }
         }
         event.apply(&mut self.units);
+        if let Some(log) = &mut self.ledger {
+            log.equipment
+                .push((event.tick, event.holder, event.item, event.replaces));
+        }
     }
 }
 

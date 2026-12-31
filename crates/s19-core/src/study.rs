@@ -401,7 +401,7 @@ impl Unit {
         self.study = Some(Box::new(study));
         // The reference opens the overflow bank before applying each grant.
         // Counter units reset only their current meter after this phase.
-        let horn_cost = 130 * i32::from(self.wears(Gear::Horn));
+        let horn_cost = self.ruleset.horn_extra_mana() * i32::from(self.wears(Gear::Horn));
         let cap = std::mem::replace(&mut self.cap, s.cap + horn_cost);
         for grant in items.iter().map(|g| g.start()).filter(|&n| n > 0) {
             self.gain(grant * 100, 0);

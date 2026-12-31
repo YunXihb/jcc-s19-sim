@@ -1,0 +1,13 @@
+{
+  "id": "EX-01",
+  "title": "替换为要交付的具体行为",
+  "goal": "G1",
+  "priority": "P1",
+  "role": "机制测试",
+  "depends_on": ["BASE-01"],
+  "paths": ["tests/example.rs"],
+  "decisions": ["ADR-002"],
+  "checks": ["PLAN", "RUST"],
+  "steps": ["固定最小复现及对照组", "实现并核对反例", "在集成目录复测并交接"],
+  "acceptance": "替换为可以证明或证伪的预期和兼容性要求"
+}
