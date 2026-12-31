@@ -401,3 +401,111 @@
 [2026-12-31T04:27:38Z] [SESSION-22] LOCK acquired (pid=90471)
 [2026-12-31T04:27:38Z] [SESSION-22] Completed [DATA-02] agent=codex-local proof=docs/evidence/DATA-02.json sha256=c5e1908c12fd8f35bade0f9bb52d834606babd4dc6276acb5ef538e176c3d35c 保存换格前后两个时间和位置，补采保留自己的真实时刻。21 次移动缺口测试、930 组受控扰动和全部 11 组标准验证通过。未从用户浏览器或原片取样。独立实战准确率待核对。
 [2026-12-31T04:27:38Z] [SESSION-22] LOCK released
+[2026-12-31T07:55:58Z] [SESSION-22] LOCK acquired (pid=17046)
+[2026-12-31T07:55:58Z] [SESSION-22] INIT [GIF-01] agent=codex-local 直接把对局录像转成二维六角网格动画与 GIF
+[2026-12-31T07:55:58Z] [SESSION-22] LOCK released
+[2026-12-31T07:55:58Z] [SESSION-23] LOCK acquired (pid=17045)
+[2026-12-31T07:55:58Z] [SESSION-23] Starting [GIF-01] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 按最新目标建设单独的录像转动图页面，使用公开于本项目的数值样例与自制诊断视频验证，现有服务保持不动
+[2026-12-31T07:55:58Z] [SESSION-23] LOCK released
+[2026-12-31T07:57:28Z] [SESSION-23] LOCK acquired (pid=17231)
+[2026-12-31T07:57:28Z] [SESSION-23] CHECKPOINT [GIF-01] step=1/4 agent=codex-local 旧页面进入回合时会触发 autoPredict，未提供独立 GIF 导出。新增三个测试文件先复现缺少转换模块，固定无时钟片段、同名实例、短时遮挡及独立解码验收。 tests/grid-video.test.mjs,tests/grid-animation.test.mjs,tests/grid-gif.test.mjs
+[2026-12-31T07:57:28Z] [SESSION-23] LOCK released
+[2026-12-31T07:59:27Z] [SESSION-23] LOCK acquired (pid=17751)
+[2026-12-31T07:59:27Z] [SESSION-23] CHECKPOINT [GIF-01] step=2/4 agent=codex-local 独立转换器和离线读帧工具共用识别链。无完整开局时按双方血条分段，用全盘格号保留过线位置，只给可靠相邻格做显示插值。轨迹、片段和解码共 11 项测试通过，2-1 的 D5 在 8.49 秒保留编号，血量留空。 web/grid-video.mjs,web/round-grid.mjs,web/grid-animation.mjs,tools/round_extraction.mjs
+[2026-12-31T07:59:27Z] [SESSION-23] LOCK released
+[2026-12-31T08:11:37Z] [SESSION-23] LOCK acquired (pid=20105)
+[2026-12-31T08:11:37Z] [SESSION-23] INIT [GIF-02] agent=codex-local 从可见蓝条读取法力比例，并按棋子编号绑定本地头像
+[2026-12-31T08:11:37Z] [SESSION-23] LOCK released
+[2026-12-31T08:11:37Z] [SESSION-24] LOCK acquired (pid=20103)
+[2026-12-31T08:11:37Z] [SESSION-24] Starting [GIF-02] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 接入新增的双条和头像需求，录像测量与本地素材处理归本任务，GIF-01 负责播放器和 GIF 呈现。
+[2026-12-31T08:11:37Z] [SESSION-24] LOCK released
+[2026-12-31T08:12:34Z] [SESSION-24] LOCK acquired (pid=20260)
+[2026-12-31T08:12:34Z] [SESSION-24] CHECKPOINT [GIF-02] step=1/3 agent=codex-local 2-1 的首帧有蓝量比例，但 55 个后续时刻没有该字段。原有血量低于 64% 时也会跳过蓝条。仓库没有头像图。新增测试明确真实 0、未知、同名实例、裁剪边界与原轨迹隔离。 tests/grid-mana.test.mjs,tests/grid-portraits.test.mjs
+[2026-12-31T08:12:34Z] [SESSION-24] LOCK released
+[2026-12-31T08:14:21Z] [SESSION-24] LOCK acquired (pid=20861)
+[2026-12-31T08:14:21Z] [SESSION-24] CHECKPOINT [GIF-02] step=2/3 agent=codex-local 可见蓝条独立于血格识别，逐时刻按实际匹配到的血条绑定，旧数据缺值保持 null。首帧起最多检查四个早期时刻，跳过遮挡、重叠和纯色区域，只把缩略图存在当前实例的内存映射。四项定向测试通过。 web/vision.mjs,web/round-data.mjs,web/grid-portraits.mjs
+[2026-12-31T08:14:21Z] [SESSION-24] LOCK released
+[2026-12-31T08:14:22Z] [SESSION-23] LOCK acquired (pid=20860)
+[2026-12-31T08:14:22Z] [SESSION-23] NOTE [GIF-01] agent=codex-local 新需求由 GIF-02 提供 mana_pct 与本地头像。GIF-01 负责转发实测蓝量、预览和 GIF 绘制。新增复核低血量、头像切换和名次打乱，不对缺失实测做模拟。
+[2026-12-31T08:14:22Z] [SESSION-23] LOCK released
+[2026-12-31T08:22:02Z] [SESSION-23] LOCK acquired (pid=22090)
+[2026-12-31T08:22:02Z] [SESSION-23] CHECKPOINT [GIF-01] step=3/4 agent=codex-local 离线页面、工作台 /grid、原片识别、单棋盘回放与增量 GIF 已连通。播放不调用推演，没有外链。浏览器已实际保存 27.47 秒的 2-1 样例，双条测试片得到 9 秒动图。修复手动观测与逐帧导出重名。 web/grid-converter.html,web/grid-converter.js,web/grid-gif.mjs,tools/build_grid_converter.mjs,src/studio/mod.rs,web/audit.js
+[2026-12-31T08:22:02Z] [SESSION-23] LOCK released
+[2026-12-31T08:22:59Z] [SESSION-23] LOCK acquired (pid=22369)
+[2026-12-31T08:22:59Z] [SESSION-23] NOTE [GIF-01] agent=codex-local 首次 quick 发现新增 Assets 字段会破坏现有 Rust 请求夹具。改用仅在首次 GET /grid 时初始化的独立静态资源，主页面沿用原构造。
+[2026-12-31T08:22:59Z] [SESSION-23] LOCK released
+[2026-12-31T08:25:10Z] [SESSION-24] LOCK acquired (pid=23097)
+[2026-12-31T08:25:10Z] [SESSION-24] CHECKPOINT [GIF-02] step=3/3 agent=codex-local 低血量、空蓝、满蓝、遮挡及同名头像测试通过。五头像合成 MP4 的 3 秒与 3.25 秒仅保留 2 号位置，4 秒局部复查 3 号血量 82.3%、蓝量 69.4%。手动换图只影响本实例，数值 JSON 未含图片和文件名。 tests/grid-mana.test.mjs,tests/grid-portraits.test.mjs,web/round-data.mjs
+[2026-12-31T08:25:10Z] [SESSION-24] LOCK released
+[2026-12-31T08:25:10Z] [SESSION-23] LOCK acquired (pid=23098)
+[2026-12-31T08:25:10Z] [SESSION-23] CHECKPOINT [GIF-01] step=4/4 agent=codex-local 独立浏览器验证本机拖入、选择、两回合切换、换图、暂停步进、取消重试、JSON 往返和 320 至 1380 像素宽度。默认离线页面与临时服务 /grid 一致。FFmpeg 成功完整解码 27.47 秒实测轨迹及 9 秒双条测试片。 docs/测试计划.md,docs/录像对照.md,docs/decisions/ADR-007.md,tests/grid-video.test.mjs,tests/grid-gif.test.mjs
+[2026-12-31T08:25:10Z] [SESSION-23] LOCK released
+[2026-12-31T08:25:48Z] [SESSION-24] LOCK acquired (pid=23700)
+[2026-12-31T08:25:48Z] [SESSION-24] Completed [GIF-02] agent=codex-local proof=docs/evidence/GIF-02.json sha256=e0e7c98385a17732ffd8a7d71c7694b07a5a39169d97428a15f0e799540eba84 法力和生命分别读取，头像按回合实例绑定。合成视频、手工头像、缺读和匿名编号测试通过。旧样例后续蓝量仍按未知处理，未使用私人原片。
+[2026-12-31T08:25:48Z] [SESSION-24] LOCK released
+[2026-12-31T08:25:48Z] [SESSION-23] LOCK acquired (pid=23701)
+[2026-12-31T08:25:48Z] [SESSION-23] Completed [GIF-01] agent=codex-local proof=docs/evidence/GIF-01.json sha256=e0e7c98385a17732ffd8a7d71c7694b07a5a39169d97428a15f0e799540eba84 拖入录像自动分段并回放单棋盘，支持本地 GIF、观测 JSON 与离线页面。完整 11 类检查通过。独立浏览器在自制录像验证走位、遮挡、头像和双条，未声称真实录像识别精度。
+[2026-12-31T08:25:48Z] [SESSION-23] LOCK released
+[2026-12-31T08:31:28Z] [SESSION-25] LOCK acquired (pid=24608)
+[2026-12-31T08:31:28Z] [SESSION-25] Starting [UI-03] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 按用户要求找回原查看器的图标接入能力，核实移植时缺少的目录并补齐编辑、头像库、图标回退和标签页图标。
+[2026-12-31T08:31:28Z] [SESSION-25] LOCK released
+[2026-12-31T08:34:25Z] [SESSION-25] LOCK acquired (pid=25283)
+[2026-12-31T08:34:25Z] [SESSION-25] INIT [ART-01] agent=codex-local 将上游编号映射接入录像网格、动图和工作台
+[2026-12-31T08:34:25Z] [SESSION-25] LOCK released
+[2026-12-31T08:34:25Z] [SESSION-26] LOCK acquired (pid=25282)
+[2026-12-31T08:34:25Z] [SESSION-26] Starting [ART-01] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 核对本机 c2856c4 源码快照，接入原图标稳定键并撤下主示例中的测试素材。
+[2026-12-31T08:34:25Z] [SESSION-26] LOCK released
+[2026-12-31T08:36:26Z] [SESSION-25] LOCK acquired (pid=25663)
+[2026-12-31T08:36:26Z] [SESSION-25] CHECKPOINT [UI-03] step=1/3 agent=codex-local 已核验固定版本 NOTICE 与 94 个棋子、139 件装备、49 个羁绊和 102 个战斗强化的键。22 个本地羁绊与两件纹章无上游图名，两种阿卡丽禁止按简名猜测。 web/icons.mjs
+[2026-12-31T08:36:26Z] [SESSION-25] LOCK released
+[2026-12-31T08:36:26Z] [SESSION-26] LOCK acquired (pid=25664)
+[2026-12-31T08:36:26Z] [SESSION-26] CHECKPOINT [ART-01] step=1/3 agent=codex-local 已拉取 c2856c4 的 184 个文本文件，零美术文件。离线生成对照表。主示例固定为 2-1 轨迹，测试片只供显式构建后单独选择。 tools/icon_catalog.mjs,web/icon-catalog.mjs,web/grid-converter.js
+[2026-12-31T08:36:26Z] [SESSION-26] LOCK released
+[2026-12-31T08:44:14Z] [SESSION-25] LOCK acquired (pid=27369)
+[2026-12-31T08:44:14Z] [SESSION-25] CHECKPOINT [UI-03] step=2/3 agent=codex-local 工作台、棋盘、装备库与回放统一读取本地缩略图，浏览器持久化显式开启。独立目录和 ZIP 均能直接导入。缺图保留文字，页签使用 AlphaJCC 自有标记。 web/editor.js,web/index.html,web/theme.css,src/studio/mod.rs,web/icons.mjs
+[2026-12-31T08:44:14Z] [SESSION-25] LOCK released
+[2026-12-31T08:44:14Z] [SESSION-26] LOCK acquired (pid=27370)
+[2026-12-31T08:44:14Z] [SESSION-26] CHECKPOINT [ART-01] step=2/3 agent=codex-local 转换器、原片对照和工作台按英雄 ID 取图，单份录像内允许按实例纠正名称或头像。图标库、原片裁剪和手动换图分层，GIF 复用预览，数值文件不含图。 web/grid-converter.js,web/grid-portraits.mjs,web/icon-picker.mjs,web/shared.js,web/round-view.js
+[2026-12-31T08:44:14Z] [SESSION-26] LOCK released
+[2026-12-31T08:45:44Z] [SESSION-25] LOCK acquired (pid=27658)
+[2026-12-31T08:45:44Z] [SESSION-25] CHECKPOINT [UI-03] step=3/3 agent=codex-local 8 项图标与实例专项测试通过。临时浏览器导入 94 图目录及 384 项测试映射。单图损坏、同名、清空和恢复均通过，启用前后导出 109 帧战报逐项一致。 tests/icons.test.mjs,web/editor.js,web/icons.mjs
+[2026-12-31T08:45:44Z] [SESSION-25] LOCK released
+[2026-12-31T08:45:44Z] [SESSION-26] LOCK acquired (pid=27670)
+[2026-12-31T08:45:44Z] [SESSION-26] CHECKPOINT [ART-01] step=3/3 agent=codex-local 离线预览、导出、校对、同地址记忆和清空实测通过。2-1 结果 760×784、385 帧、27.47 秒，逐帧 JSON 无变化。320–1440 像素视口与弹窗无横向溢出。 tests/grid-portraits.test.mjs,tools/check_studio.py,docs/测试计划.md,docs/录像对照.md
+[2026-12-31T08:45:44Z] [SESSION-26] LOCK released
+[2026-12-31T08:46:28Z] [SESSION-25] LOCK acquired (pid=28697)
+[2026-12-31T08:46:28Z] [SESSION-25] Completed [UI-03] agent=codex-local proof=docs/evidence/UI-03.json sha256=5e2746b6a570a0cba8dcc8860ce7b631c5271abc6e14005e0874527a3bc7c47e 独立资源层与浏览器导入验收。默认无原画，支持本地替换和纯文字。导出报告与规则不变，未推送。
+[2026-12-31T08:46:28Z] [SESSION-25] LOCK released
+[2026-12-31T08:46:28Z] [SESSION-26] LOCK acquired (pid=28699)
+[2026-12-31T08:46:28Z] [SESSION-26] Completed [ART-01] agent=codex-local proof=docs/evidence/ART-01.json sha256=5e2746b6a570a0cba8dcc8860ce7b631c5271abc6e14005e0874527a3bc7c47e 固定上游代码已拉取并核验索引。工作台、实战回放和独立 GIF 支持本机头像。原画不随项目发布，主示例仅内置历史数值。
+[2026-12-31T08:46:28Z] [SESSION-26] LOCK released
+[2026-12-31T08:46:28Z] [SESSION-27] LOCK acquired (pid=28700)
+[2026-12-31T08:46:28Z] [SESSION-27] Starting [REPLAY-01] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 核实本地完整战报中的原始帧和上游回放入口，区分历史播放与当前版本重算。
+[2026-12-31T08:46:28Z] [SESSION-27] LOCK released
+[2026-12-31T08:47:47Z] [SESSION-27] LOCK acquired (pid=28984)
+[2026-12-31T08:47:47Z] [SESSION-27] CHECKPOINT [REPLAY-01] step=1/3 agent=codex-local 根据 src/report.rs 和 101 份程序生成战报记录 v1 契约。时钟来自文件，按 actor 关联，双方之后才是预留召唤物，缺帧开局可单独校验。 docs/回放格式.md
+[2026-12-31T08:47:47Z] [SESSION-27] LOCK released
+[2026-12-31T08:49:42Z] [SESSION-27] LOCK acquired (pid=29381)
+[2026-12-31T08:49:42Z] [SESSION-27] CHECKPOINT [REPLAY-01] step=2/3 agent=codex-local 直接读取完整战报不请求引擎。显式重算使用原请求和种子，保留可切换的历史结果。校验开局、帧时钟、实例、事件和伤害，损坏记录只允许另行校验开局。 web/replay.mjs,web/playback.js,web/app.js,src/studio/mod.rs
+[2026-12-31T08:49:42Z] [SESSION-27] LOCK released
+[2026-12-31T08:52:15Z] [SESSION-27] LOCK acquired (pid=30194)
+[2026-12-31T08:52:15Z] [SESSION-27] CHECKPOINT [REPLAY-01] step=3/3 agent=codex-local 101 份样例来自 94 个形态及 7 个既有用例。旧记录自带不同版本和单帧法力差异。浏览器只读零接口，重算请求一次，切换保留 5.75 秒位置。损坏目标提示第 17 帧，当前记录不变。 tests/replay.test.mjs,web/replay.mjs,docs/回放格式.md
+[2026-12-31T08:52:15Z] [SESSION-27] LOCK released
+[2026-12-31T08:52:57Z] [SESSION-27] LOCK acquired (pid=30859)
+[2026-12-31T08:52:57Z] [SESSION-27] Completed [REPLAY-01] agent=codex-local proof=docs/evidence/REPLAY-01.json sha256=fac9d96e75e0604bcbf1affeff6dd6dccf7aa7b596faf2ed04ab4687bb536a86 只读回放、显式重算与开局导入分离。101 份合法记录和 28 类异常输入已复核，临时浏览器验证请求次数及 320–1440 像素布局。
+[2026-12-31T08:52:57Z] [SESSION-27] LOCK released
+[2026-12-31T08:52:57Z] [SESSION-28] LOCK acquired (pid=30862)
+[2026-12-31T08:52:57Z] [SESSION-28] Starting [REPLAY-02] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 复用上游查看器中按单位查看法力、切换目标线和追踪当前帧的交互，独立于战斗内核运行。
+[2026-12-31T08:52:57Z] [SESSION-28] LOCK released
+[2026-12-31T08:54:38Z] [SESSION-28] LOCK acquired (pid=31149)
+[2026-12-31T08:54:38Z] [SESSION-28] INIT [ART-02] agent=codex-local 自动内置项目头像，让 2-1 开箱可播放
+[2026-12-31T08:54:38Z] [SESSION-28] LOCK released
+[2026-12-31T08:54:39Z] [SESSION-29] LOCK acquired (pid=31148)
+[2026-12-31T08:54:39Z] [SESSION-29] Starting [ART-02] agent=codex-local base=d9f9e1f45b5320f4ec983ba3de35820998920424 按最新反馈优先内置本地可用的画面。截图只用棋子区域，保留在本机。
+[2026-12-31T08:54:39Z] [SESSION-29] LOCK released
+[2026-12-31T09:12:29Z] [SESSION-28] LOCK acquired (pid=34778)
+[2026-12-31T09:12:29Z] [SESSION-28] RELEASE [REPLAY-02] agent=codex-local 尚未落盘代码，推送前释放租约以解除 UI-02 路径占用
+[2026-12-31T09:12:29Z] [SESSION-28] LOCK released
+[2026-12-31T09:12:29Z] [SESSION-29] LOCK acquired (pid=34780)
+[2026-12-31T09:12:29Z] [SESSION-29] RELEASE [ART-02] agent=codex-local 已按用户指示直接复用原仓库 viewer/art.rs 逻辑内置 94 个棋子头像（web/portraits/ + src/studio/art.rs + --no-art），推送前释放原无图方案租约
+[2026-12-31T09:12:29Z] [SESSION-29] LOCK released

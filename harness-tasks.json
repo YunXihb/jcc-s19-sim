@@ -4,8 +4,8 @@
   "session_config": {
     "concurrency_mode": "concurrent"
   },
-  "session_count": 22,
-  "last_session": "2026-12-31T04:27:38Z",
+  "session_count": 29,
+  "last_session": "2026-12-31T09:12:29Z",
   "tasks": [
     {
       "id": "BASE-01",
@@ -924,9 +924,54 @@
         "测试错误文件、缺少资源、同名形态和无图环境，核对不改变战报"
       ],
       "acceptance": "不依赖网络即可编辑和复盘，不分发第三方未授权美术，不把图片写入阵容或实验日志。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已核验固定版本 NOTICE 与 94 个棋子、139 件装备、49 个羁绊和 102 个战斗强化的键。22 个本地羁绊与两件纹章无上游图名，两种阿卡丽禁止按简名猜测。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:36:26Z",
+          "evidence": [
+            "web/icons.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "工作台、棋盘、装备库与回放统一读取本地缩略图，浏览器持久化显式开启。独立目录和 ZIP 均能直接导入。缺图保留文字，页签使用 AlphaJCC 自有标记。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:44:14Z",
+          "evidence": [
+            "web/editor.js",
+            "web/index.html",
+            "web/theme.css",
+            "src/studio/mod.rs",
+            "web/icons.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "8 项图标与实例专项测试通过。临时浏览器导入 94 图目录及 384 项测试映射。单图损坏、同名、清空和恢复均通过，启用前后导出 109 帧战报逐项一致。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:45:44Z",
+          "evidence": [
+            "tests/icons.test.mjs",
+            "web/editor.js",
+            "web/icons.mjs"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T08:31:28Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 25,
+      "completed_at": "2026-12-31T08:46:28Z",
+      "completed_by": "codex-local",
+      "result": "独立资源层与浏览器导入验收。默认无原画，支持本地替换和纯文字。导出报告与规则不变，未推送。",
+      "report": "docs/evidence/UI-03.json",
+      "report_sha256": "881e0b90196c1fe5319d275db4e4f30d6217f6ab608b6bd0e1f2aadcc37edae8"
     },
     {
       "id": "REPLAY-01",
@@ -962,9 +1007,53 @@
         "用一份已保存的回放验证切换规则后也能只读旧帧，测试异常与旧阵容"
       ],
       "acceptance": "只读播放不触发重新模拟。原始文件不可用时明确提示，旧阵容仍可导入，异常索引不会产生伪造结果。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "根据 src/report.rs 和 101 份程序生成战报记录 v1 契约。时钟来自文件，按 actor 关联，双方之后才是预留召唤物，缺帧开局可单独校验。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:47:47Z",
+          "evidence": [
+            "docs/回放格式.md"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "直接读取完整战报不请求引擎。显式重算使用原请求和种子，保留可切换的历史结果。校验开局、帧时钟、实例、事件和伤害，损坏记录只允许另行校验开局。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:49:42Z",
+          "evidence": [
+            "web/replay.mjs",
+            "web/playback.js",
+            "web/app.js",
+            "src/studio/mod.rs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "101 份样例来自 94 个形态及 7 个既有用例。旧记录自带不同版本和单帧法力差异。浏览器只读零接口，重算请求一次，切换保留 5.75 秒位置。损坏目标提示第 17 帧，当前记录不变。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:52:15Z",
+          "evidence": [
+            "tests/replay.test.mjs",
+            "web/replay.mjs",
+            "docs/回放格式.md"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T08:46:28Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 27,
+      "completed_at": "2026-12-31T08:52:57Z",
+      "completed_by": "codex-local",
+      "result": "只读回放、显式重算与开局导入分离。101 份合法记录和 28 类异常输入已复核，临时浏览器验证请求次数及 320–1440 像素布局。",
+      "report": "docs/evidence/REPLAY-01.json",
+      "report_sha256": "42cc8432dcb8426ffc5ffa2f78c85d4851a9463638fd8d2bfd42422fae6ba04d"
     },
     {
       "id": "REPLAY-02",
@@ -999,8 +1088,13 @@
       ],
       "acceptance": "同一实例同一帧的目标、血蓝与事件一致。选中棋子后跳转不会误跳另一名棋子。",
       "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "attempts": 1,
+      "checkpoints": [],
+      "started_at": "2026-12-31T08:52:57Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 28,
+      "handoff": "尚未落盘代码，推送前释放租约以解除 UI-02 路径占用",
+      "hold": false
     },
     {
       "id": "OPT-01",
@@ -2223,6 +2317,400 @@
       "result": "保存换格前后两个时间和位置，补采保留自己的真实时刻。21 次移动缺口测试、930 组受控扰动和全部 11 组标准验证通过。未从用户浏览器或原片取样。独立实战准确率待核对。",
       "report": "docs/evidence/DATA-02.json",
       "report_sha256": "dbca3c317bb7bc0fea657596b154cdeb8f75304b996696965aef4222a559cb5e"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "GIF-01",
+      "title": "直接把对局录像转成二维六角网格动画与 GIF",
+      "role": "录像转换与回放验证",
+      "depends_on": [
+        "DATA-02"
+      ],
+      "paths": [
+        "web/grid-animation.mjs",
+        "web/grid-gif.mjs",
+        "web/grid-video.mjs",
+        "web/grid-converter.js",
+        "web/grid-converter.css",
+        "web/grid-converter.html",
+        "web/round-grid.mjs",
+        "web/round-view.js",
+        "web/audit.js",
+        "tools/build_grid_converter.mjs",
+        "tools/round_extraction.mjs",
+        "tests/grid-animation.test.mjs",
+        "tests/grid-video.test.mjs",
+        "tests/grid-gif.test.mjs",
+        "src/studio/mod.rs",
+        "docs/录像对照.md",
+        "docs/测试计划.md",
+        "docs/decisions/ADR-007.md",
+        "README.md"
+      ],
+      "steps": [
+        "复现现有录像流程依赖预测页面且没有直接导出 GIF 的问题，先固定录像转换验收用例",
+        "接通原始录像和数值轨迹到单棋盘的转换，处理短片、遮挡和跨格移动",
+        "实现本机播放与 GIF 编码，提供工作台独立入口和可离线打开的单文件",
+        "用自制视频和 2-1 数值样例核对帧、时间与下载，复验桌面和窄屏及全量测试"
+      ],
+      "acceptance": "拖入录像后自动选取可见回合，不需要补全英雄、装备或运行推演。可直接播放、拖动和下载循环 GIF，支持短片与已有轨迹文件。2-1 样例保持实例与遮挡标识，空白不伪造血量和死亡。输出可由独立解码器验证。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 4,
+          "description": "旧页面进入回合时会触发 autoPredict，未提供独立 GIF 导出。新增三个测试文件先复现缺少转换模块，固定无时钟片段、同名实例、短时遮挡及独立解码验收。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T07:57:28Z",
+          "evidence": [
+            "tests/grid-video.test.mjs",
+            "tests/grid-animation.test.mjs",
+            "tests/grid-gif.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 4,
+          "description": "独立转换器和离线读帧工具共用识别链。无完整开局时按双方血条分段，用全盘格号保留过线位置，只给可靠相邻格做显示插值。轨迹、片段和解码共 11 项测试通过，2-1 的 D5 在 8.49 秒保留编号，血量留空。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T07:59:27Z",
+          "evidence": [
+            "web/grid-video.mjs",
+            "web/round-grid.mjs",
+            "web/grid-animation.mjs",
+            "tools/round_extraction.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 4,
+          "description": "离线页面、工作台 /grid、原片识别、单棋盘回放与增量 GIF 已连通。播放不调用推演，没有外链。浏览器已实际保存 27.47 秒的 2-1 样例，双条测试片得到 9 秒动图。修复手动观测与逐帧导出重名。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:22:02Z",
+          "evidence": [
+            "web/grid-converter.html",
+            "web/grid-converter.js",
+            "web/grid-gif.mjs",
+            "tools/build_grid_converter.mjs",
+            "src/studio/mod.rs",
+            "web/audit.js"
+          ]
+        },
+        {
+          "step": 4,
+          "total": 4,
+          "description": "独立浏览器验证本机拖入、选择、两回合切换、换图、暂停步进、取消重试、JSON 往返和 320 至 1380 像素宽度。默认离线页面与临时服务 /grid 一致。FFmpeg 成功完整解码 27.47 秒实测轨迹及 9 秒双条测试片。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:25:10Z",
+          "evidence": [
+            "docs/测试计划.md",
+            "docs/录像对照.md",
+            "docs/decisions/ADR-007.md",
+            "tests/grid-video.test.mjs",
+            "tests/grid-gif.test.mjs"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T07:55:58Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 23,
+      "completed_at": "2026-12-31T08:25:48Z",
+      "completed_by": "codex-local",
+      "result": "拖入录像自动分段并回放单棋盘，支持本地 GIF、观测 JSON 与离线页面。完整 11 类检查通过。独立浏览器在自制录像验证走位、遮挡、头像和双条，未声称真实录像识别精度。",
+      "report": "docs/evidence/GIF-01.json",
+      "report_sha256": "126daa31449e8ab466e781b3e5e831db9c9fe0306a8757d9493bff2cb0f4114f"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "GIF-02",
+      "title": "从可见蓝条读取法力比例，并按棋子编号绑定本地头像",
+      "role": "录像视觉读数",
+      "depends_on": [
+        "DATA-02"
+      ],
+      "paths": [
+        "web/vision.mjs",
+        "web/round-data.mjs",
+        "web/grid-portraits.mjs",
+        "tests/grid-mana.test.mjs",
+        "tests/grid-portraits.test.mjs"
+      ],
+      "steps": [
+        "核对首帧和移动轨迹的法力字段、测试低血量与遮挡、检查可用头像来源",
+        "保留原图蓝条实测和空值，头像仅处理用户明确导入的素材，按实例区分并隔离数值导出",
+        "测试双条与头像读取，核对视频转换、匿名单位、缺失数值和导出隐私边界"
+      ],
+      "acceptance": "生命和法力分别按画面测量。未读值不得当作 0 或用模型补齐。头像从本次选取的录像或图片获取，保持实例稳定，不写入轨迹、日志或网络。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "2-1 的首帧有蓝量比例，但 55 个后续时刻没有该字段。原有血量低于 64% 时也会跳过蓝条。仓库没有头像图。新增测试明确真实 0、未知、同名实例、裁剪边界与原轨迹隔离。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:12:34Z",
+          "evidence": [
+            "tests/grid-mana.test.mjs",
+            "tests/grid-portraits.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "可见蓝条独立于血格识别，逐时刻按实际匹配到的血条绑定，旧数据缺值保持 null。首帧起最多检查四个早期时刻，跳过遮挡、重叠和纯色区域，只把缩略图存在当前实例的内存映射。四项定向测试通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:14:21Z",
+          "evidence": [
+            "web/vision.mjs",
+            "web/round-data.mjs",
+            "web/grid-portraits.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "低血量、空蓝、满蓝、遮挡及同名头像测试通过。五头像合成 MP4 的 3 秒与 3.25 秒仅保留 2 号位置，4 秒局部复查 3 号血量 82.3%、蓝量 69.4%。手动换图只影响本实例，数值 JSON 未含图片和文件名。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:25:10Z",
+          "evidence": [
+            "tests/grid-mana.test.mjs",
+            "tests/grid-portraits.test.mjs",
+            "web/round-data.mjs"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T08:11:37Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 24,
+      "completed_at": "2026-12-31T08:25:48Z",
+      "completed_by": "codex-local",
+      "result": "法力和生命分别读取，头像按回合实例绑定。合成视频、手工头像、缺读和匿名编号测试通过。旧样例后续蓝量仍按未知处理，未使用私人原片。",
+      "report": "docs/evidence/GIF-02.json",
+      "report_sha256": "126daa31449e8ab466e781b3e5e831db9c9fe0306a8757d9493bff2cb0f4114f"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-006",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "ART-01",
+      "title": "将上游编号映射接入录像网格、动图和工作台",
+      "role": "录像与资源集成",
+      "depends_on": [
+        "GIF-02",
+        "UI-01"
+      ],
+      "paths": [
+        "web/icon-catalog.mjs",
+        "tools/icon_catalog.mjs",
+        "web/icon-picker.mjs",
+        "web/icon-picker.css",
+        "web/shared.js",
+        "web/app.js",
+        "web/round-view.js",
+        "web/playback.js",
+        "web/grid-portraits.mjs",
+        "web/grid-converter.html",
+        "web/grid-converter.js",
+        "web/grid-converter.css",
+        "web/grid-animation.mjs",
+        "tools/build_grid_converter.mjs",
+        "tests/grid-portraits.test.mjs",
+        "tests/grid-video.test.mjs",
+        "tests/assets.test.mjs",
+        "docs/decisions/ADR-006.md",
+        "docs/decisions/README.md",
+        "docs/移植范围.md",
+        "docs/工作台.md",
+        "docs/测试计划.md",
+        "docs/录像对照.md",
+        "README.md",
+        "web/round-view.css",
+        "web/labels_zh.js",
+        "tools/check_studio.py"
+      ],
+      "steps": [
+        "对齐上游源码和索引，核实姿态、同名和本地目录规则，主入口复用数值回合",
+        "将同一份本机资源接入录像、导出与工作台，保留单棋子校正与缺图回退",
+        "验收导入、播放、导出与窄屏，补充测试说明与边界"
+      ],
+      "acceptance": "不复制外部游戏美术，支持原目录的本机图片。导入只影响显示，不修改识别、战报或预测。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已拉取 c2856c4 的 184 个文本文件，零美术文件。离线生成对照表。主示例固定为 2-1 轨迹，测试片只供显式构建后单独选择。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:36:26Z",
+          "evidence": [
+            "tools/icon_catalog.mjs",
+            "web/icon-catalog.mjs",
+            "web/grid-converter.js"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "转换器、原片对照和工作台按英雄 ID 取图，单份录像内允许按实例纠正名称或头像。图标库、原片裁剪和手动换图分层，GIF 复用预览，数值文件不含图。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:44:14Z",
+          "evidence": [
+            "web/grid-converter.js",
+            "web/grid-portraits.mjs",
+            "web/icon-picker.mjs",
+            "web/shared.js",
+            "web/round-view.js"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "离线预览、导出、校对、同地址记忆和清空实测通过。2-1 结果 760×784、385 帧、27.47 秒，逐帧 JSON 无变化。320–1440 像素视口与弹窗无横向溢出。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T08:45:44Z",
+          "evidence": [
+            "tests/grid-portraits.test.mjs",
+            "tools/check_studio.py",
+            "docs/测试计划.md",
+            "docs/录像对照.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T08:34:25Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 26,
+      "completed_at": "2026-12-31T08:46:28Z",
+      "completed_by": "codex-local",
+      "result": "固定上游代码已拉取并核验索引。工作台、实战回放和独立 GIF 支持本机头像。原画不随项目发布，主示例仅内置历史数值。",
+      "report": "docs/evidence/ART-01.json",
+      "report_sha256": "881e0b90196c1fe5319d275db4e4f30d6217f6ab608b6bd0e1f2aadcc37edae8"
+    },
+    {
+      "goal": "G3",
+      "priority": "P0",
+      "decisions": [
+        "ADR-006",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "ART-02",
+      "title": "自动内置项目头像，让 2-1 开箱可播放",
+      "role": "录像和查看器",
+      "depends_on": [
+        "ART-01",
+        "UI-03"
+      ],
+      "paths": [
+        "build.rs",
+        "web/icons.mjs",
+        "web/icon-picker.mjs",
+        "web/icon-picker.css",
+        "web/index.html",
+        "web/app.js",
+        "web/shared.js",
+        "web/grid-converter.html",
+        "web/grid-converter.js",
+        "web/grid-converter.css",
+        "web/grid-portraits.mjs",
+        "web/grid-animation.mjs",
+        "src/studio/mod.rs",
+        "src/studio/tests.rs",
+        "tools/build_grid_converter.mjs",
+        "tests/icons.test.mjs",
+        "tests/grid-video.test.mjs",
+        "tests/grid-portraits.test.mjs",
+        "tools/check_studio.py",
+        "tools/verify.py",
+        "docs/录像对照.md",
+        "docs/工作台.md",
+        "docs/移植范围.md",
+        "docs/测试计划.md",
+        "docs/decisions/ADR-006.md",
+        "docs/回放格式.md",
+        "README.md",
+        ".gitignore"
+      ],
+      "steps": [
+        "核对上游的编译嵌入方法和用户已给的同一局棋子画面",
+        "自动绑定本地可用的头像，原始帧的缩略图单列。无图页不能误报头像已经显示",
+        "用全新浏览器直接打开原地址，检查五枚头像及 GIF，验证无图构建、文本数据隔离和不上传"
+      ],
+      "acceptance": "现有 2-1 实战示例直接播放带图，无需手动导入。内置头像和个人图像不进入版本控制，完整原项目图片可用时自动覆盖。",
+      "status": "pending",
+      "checkpoints": [],
+      "attempts": 1,
+      "started_at": "2026-12-31T08:54:39Z",
+      "started_at_commit": "d9f9e1f45b5320f4ec983ba3de35820998920424",
+      "session": 29,
+      "handoff": "已按用户指示直接复用原仓库 viewer/art.rs 逻辑内置 94 个棋子头像（web/portraits/ + src/studio/art.rs + --no-art），推送前释放原无图方案租约",
+      "hold": false
     }
   ]
 }
