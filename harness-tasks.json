@@ -4,8 +4,8 @@
   "session_config": {
     "concurrency_mode": "concurrent"
   },
-  "session_count": 2,
-  "last_session": "2026-12-31T02:10:25Z",
+  "session_count": 22,
+  "last_session": "2026-12-31T04:27:38Z",
   "tasks": [
     {
       "id": "BASE-01",
@@ -162,9 +162,53 @@
         "定义各子任务接入点，分配共享文件改动顺序并交付可编译的输入契约"
       ],
       "acceptance": "一份字段表覆盖缺口和两方作用域。旧示例可重放，尚未生效的字段不能被静默接受。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "对照内核 history.rs/choices.rs/mix.rs 与四组固定样例，列出三层作用域全部 23 项战前条件字段与未知/零值语义",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:35:15Z",
+          "evidence": [
+            "docs/decisions/ADR-004.md",
+            "tests/fixtures/opening-conditions.json"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "将 ADR-004 定稿为已采用，明确默认、显式零、超限与缺席策略及旧 JSON 向后兼容规则并同步工作台文档",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:35:15Z",
+          "evidence": [
+            "docs/decisions/ADR-004.md",
+            "docs/decisions/README.md",
+            "docs/工作台.md"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "在 src/input.rs 与 src/lib.rs 交付可编译的战前输入契约结构与静态字段表，确认未接线字段拒绝且旧样例全部重放通过，分配 IN-02/03/04 串行接入顺序",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:35:15Z",
+          "evidence": [
+            "src/input.rs",
+            "src/lib.rs",
+            "docs/decisions/ADR-004.md"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T02:33:34Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 4,
+      "completed_at": "2026-12-31T02:36:45Z",
+      "completed_by": "antigravity-wave1",
+      "result": "已定稿 ADR-004 三层战前条件契约与兼容规则，在 src/input.rs 和 src/lib.rs 交付可编译类型与字段表；全量验证通过，4 项未接入缺口保留给 IN-02/03/04",
+      "report": "docs/evidence/IN-01.json",
+      "report_sha256": "bd18294bcacd32cf9142390de41f93829743c7585ac71b65fe2c684ad5d8b2c3"
     },
     {
       "id": "IN-02",
@@ -198,9 +242,54 @@
         "复测预览、批量、站位、换边和旧开局，记录每个强化的有效条件"
       ],
       "acceptance": "9 项条件有合法输入和缺失提示。投资策略、四之力两个配对样例通过。另用持有者对照证明局内数值确有变化。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 src/history.rs 与 src/input.rs 接入全部 9 项强化历史计数与正反例校验，提供缺失侧别和字段中文提示，investment_strategy 基线对照通过",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:30:32Z",
+          "evidence": [
+            "src/history.rs",
+            "src/input.rs",
+            "tests/history.rs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已按棋子实例格号接入 four_cost_bonus、running_wild 与 UnitHistoryInput 个人层数，覆盖同名棋子实例绑定与秘法手套路径，fourcing 基线对照通过",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:30:32Z",
+          "evidence": [
+            "src/history.rs",
+            "src/input.rs",
+            "src/report.rs",
+            "tests/history.rs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在 tests/history.rs 复测预览、批量采样、站位优化、换边对称与旧开局兼容，并更新帽子饮品与历史开局假设提示",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:30:32Z",
+          "evidence": [
+            "src/report.rs",
+            "tests/history.rs"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T03:25:29Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 11,
+      "completed_at": "2026-12-31T03:31:26Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 src/history.rs 并在 src/input.rs、src/report.rs、tests/history.rs 接入全部 9 项强化历史计数、四之力、狂野奔腾与棋子个人历史；fourcing 与 investment_strategy 基线对照通过，全量验证通过",
+      "report": "docs/evidence/IN-02.json",
+      "report_sha256": "7b29207eb5a04a99b287789387d1eb53c6f306b72d6717a6342e2d4fb63ba695"
     },
     {
       "id": "IN-03",
@@ -234,9 +323,53 @@
         "复核窗口内的攻击次数、首攻和终局，检查换边及秘法手套路径"
       ],
       "acceptance": "GAPS 的金币样例通过。30 和 31 使用同一上限，0 金币保留基础攻速，未配置的旧请求可解释。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 src/economy.rs 与 tests/conditional_gear.rs 覆盖省略、0、1、30、31 及越界金币与非持有者场景，明确区分省略与显式零的兼容提示",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:32:39Z",
+          "evidence": [
+            "src/economy.rs",
+            "src/report.rs",
+            "tests/conditional_gear.rs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已在 src/input.rs 双边接入 Options.gold 并透传 gambler_gold，保留原始存款值并按 30 金币封顶，装备按实例跟随同名与换位",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:32:39Z",
+          "evidence": [
+            "src/economy.rs",
+            "src/input.rs",
+            "tests/conditional_gear.rs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已复核 10 秒窗口攻击次数、首攻、终局结果及双边换边与秘法手套对称性，GAPS 的 gambler_gold 基线对照通过",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:32:39Z",
+          "evidence": [
+            "src/report.rs",
+            "tests/conditional_gear.rs"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T03:31:26Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 12,
+      "completed_at": "2026-12-31T03:33:29Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 src/economy.rs 并在 src/input.rs、src/report.rs、tests/conditional_gear.rs 接入双边金币存款 Options.gold 与投机者之刃 30 金币封顶提示；gambler_gold 基线对照通过，全量验证通过",
+      "report": "docs/evidence/IN-03.json",
+      "report_sha256": "ea13f3df967f9b073fea8158aef659f42f5f200b3f707dd5d7f239e782834761"
     },
     {
       "id": "IN-04",
@@ -270,9 +403,52 @@
         "测试同名、纹章去重、客串缺席、两侧换位以及无条件开局"
       ],
       "acceptance": "GAPS 的合奏样例通过。组合 0 与未填写区分，越界拒绝，未验证的手游选项有明确说明。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 src/choices.rs 与 tests/choices.rs 覆盖 40 组合奏（0..=39 及 40 越界）、5 种娑娜客串乐队、大触打击乐分贝与作曲家稀有度的合法与冲突样例",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:35:46Z",
+          "evidence": [
+            "src/choices.rs",
+            "tests/choices.rs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已在 src/input.rs 复用内核 Selection/guest_mask 校验并同步预览与开局成员计数，合奏 355 与客串乐队计数前后端完全一致",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:35:46Z",
+          "evidence": [
+            "src/choices.rs",
+            "src/input.rs",
+            "tests/choices.rs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已测试同名不重复计数、纹章去重、客串缺席/重名、双边换位与秘法手套对称及未验证手游假设说明，check_inputs.py --strict 全部 4 组基线清零通过",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:35:46Z",
+          "evidence": [
+            "src/report.rs",
+            "tests/choices.rs"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T03:33:30Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 13,
+      "completed_at": "2026-12-31T03:36:30Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 src/choices.rs 并在 src/input.rs、src/report.rs、tests/choices.rs 接入 collab 0-39、guest_band、mix 与 band_rarities，同步预览与内核成员计数；check_inputs.py --strict 全部 4 组基线清零，全量验证 passed",
+      "report": "docs/evidence/IN-04.json",
+      "report_sha256": "8dd8c33532739e937a8214d349eab3513c6c08bce084cb4e42922ecd5d713472"
     },
     {
       "id": "QA-01",
@@ -306,9 +482,51 @@
         "注入各一笔错误验证定位到种子、帧、来源和目标，再跑两套规则的全场样例"
       ],
       "acceptance": "正确样例账平，篡改样例被检出。报告可核笔数、不可核原因和首处分歧，不复用被测伤害函数。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 tools/audit_damage.py 提取抗性、减免分量、格挡、吸收、过量、延付、转移与重定向依赖，并建立最小夹具 tests/fixtures/damage.json",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:42:18Z",
+          "evidence": [
+            "tools/audit_damage.py",
+            "tests/fixtures/damage.json"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已用纯 Python 整数算术独立复核有效抗性、减伤公式、乘算对照值、单笔守恒与帧/终局对账，并按 4 类缺失中间量报告不可判断原因",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:42:18Z",
+          "evidence": [
+            "tools/audit_damage.py",
+            "tests/test_damage.py"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在 tests/test_damage.py 验证 14 项单笔篡改与成绩/帧篡改精准定位，并在 jcc-19.4 与 tft-19.1c 两套规则跑通 11 组 4373 笔命中 0 分歧，记录于 docs/伤害复核.md",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:42:18Z",
+          "evidence": [
+            "tests/test_damage.py",
+            "docs/伤害复核.md"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T02:36:55Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 5,
+      "completed_at": "2026-12-31T02:42:52Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付独立伤害核算器 tools/audit_damage.py、最小夹具、单笔与帧/成绩篡改定位测试及 docs/伤害复核.md；双规则 11 组 4373 笔命中 57974 次核算全部账平并显式报告 4 类缺失中间量",
+      "report": "docs/evidence/QA-01.json",
+      "report_sha256": "735d9de99641163ad355a4447b4951563e72621be63987f77332f3e3dea17a9b"
     },
     {
       "id": "UI-01",
@@ -343,9 +561,56 @@
         "在窄屏和桌面检查搜索、各侧选项、回放和无图模式"
       ],
       "acceptance": "102 个战斗标签均可中文识别，5550 与 5551 不混，展示字段变化不改变同一种子的数值输出。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 web/labels_zh.js 补齐全部 102 个核心战斗强化的中文名并保留原始英文键，接入 src/studio/mod.rs 与 web/editor.js 双方设置选项",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:54:20Z",
+          "evidence": [
+            "web/labels_zh.js",
+            "src/studio/mod.rs",
+            "web/editor.js",
+            "tests/labels.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已在 web/shared.js 与 web/editor.js 全链路区分 5550 阿卡丽·K/DA 与 5551 阿卡丽·真实伤害，并为 529 明日新星、530 超级巨星提供特殊羁绊说明与关联形态入口",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:54:20Z",
+          "evidence": [
+            "web/labels_zh.js",
+            "web/shared.js",
+            "web/editor.js",
+            "tests/labels.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在重建后的临时端口上通过桌面 1440x900 与窄屏 390x844 浏览器检查搜索、双方 102 强化选项、双阿卡丽回放伤害榜/终局战报与无图纯文本模式，0 控制台报错且无横向溢出",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:54:20Z",
+          "evidence": [
+            "tests/labels.test.mjs",
+            "web/editor.js",
+            "web/shared.js"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T02:46:09Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 8,
+      "completed_at": "2026-12-31T02:54:47Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 web/labels_zh.js 补齐 102 项战斗强化中文名并保留英文键，全链路区分 5550/5551 阿卡丽，处理 529/530 空羁绊筛选说明，并通过桌面 1440x900 与窄屏 390x844 浏览器验证及全量验收",
+      "report": "docs/evidence/UI-01.json",
+      "report_sha256": "02793a8805e2c89d02b2eb911ed2a9a4303ff5c92d80ef4e10effa976beb7235"
     },
     {
       "id": "CAL-01",
@@ -379,9 +644,51 @@
         "自动拒绝跨组重复对局、预测后改动和含未来信息的盲测输入"
       ],
       "acceptance": "已有 5 场回顾材料不冒充盲测。合成测试证明重复片段、未来穿装和修改过的预测被拒绝。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 data/splits.json 按原始对局登记 5 场录像、11 段切片与 27 个回合，标清补丁可信度与调试/识别留出/事后复盘用途，盲测池归零",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:45:41Z",
+          "evidence": [
+            "data/splits.json",
+            "docs/实战采样.md"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已在 tools/freeze_forecast.py 实现无标签开局冻结（保存规范请求、规则、种子区间、预测摘要与 SHA-256）及独立标签文件评分流程",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:45:41Z",
+          "evidence": [
+            "tools/freeze_forecast.py",
+            "docs/实战采样.md"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在 tests/test_forecast.py 验证跨组重复对局、重叠切片、内嵌标签、未来中途穿装、倒签时间与预测后篡改全部自动拒绝",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T02:45:41Z",
+          "evidence": [
+            "tests/test_forecast.py",
+            "tools/freeze_forecast.py"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T02:42:52Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 6,
+      "completed_at": "2026-12-31T02:46:09Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付按原始对局分组的 data/splits.json（5 场回顾材料 0 场冒充盲测）、无标签冻结与 SHA-256 防篡改评分脚本 tools/freeze_forecast.py、防泄露测试与 docs/实战采样.md",
+      "report": "docs/evidence/CAL-01.json",
+      "report_sha256": "b08a0b5ab9283d7444fcaf0c64f95d34cedb22fc89897a25b63f1a38f11b421a"
     },
     {
       "id": "QA-02",
@@ -415,9 +722,53 @@
         "逐项更新首批 16 个形态的覆盖状态并保留未解释的反例"
       ],
       "acceptance": "每项有正反例或明确的阻塞证据，单体、固定 2 对 2 与 8 对 8 逐层复测。数值检查和实战核验分开。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 crates/s19-core/src/combat/jcc_tests.rs 与 tests/mechanics.rs 用单变量场景逐一核对 H1-H7，并在 docs/验证用例.md 标明盖伦 715 整数截断、阿狸 14 团爱心与烬第 13 击声部等取整和时序假设",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:41:09Z",
+          "evidence": [
+            "crates/s19-core/src/combat/jcc_tests.rs",
+            "tests/mechanics.rs",
+            "docs/验证用例.md"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已复核 T1 K/DA 8/7/6 星档、T2 编舞师前后排 300/150 盾与换边旋转、T3 护卫同批保留与批次后消退、T4 阿利斯塔严格大于 450 额外生命、T5 安可 +1 帧 25% 不递归",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:41:09Z",
+          "evidence": [
+            "crates/s19-core/src/combat/jcc_tests.rs",
+            "tests/mechanics.rs",
+            "docs/验证用例.md"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在 docs/英雄核对表.md 逐项更新首批 16 个形态的数值核对与待录像边界，并在 tests/mechanics.rs 完成单体/2v2/8v8 分层回归与凯南 H 2-1 未解释反例保留",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:41:09Z",
+          "evidence": [
+            "tests/mechanics.rs",
+            "docs/英雄核对表.md"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T03:36:30Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 14,
+      "completed_at": "2026-12-31T03:41:56Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 crates/s19-core/src/combat/jcc_tests.rs 与 tests/mechanics.rs 逐项核对 H1-H7、T1-T5 与首批 16 形态，更新 docs/验证用例.md 与 docs/英雄核对表.md 并明确保留凯南 H 2-1 未解释反例，全量验证 passed",
+      "report": "docs/evidence/QA-02.json",
+      "report_sha256": "e172f96aed2ae6d7194c3703877b0eb2d6f7f3f151d743a5fd63a916c3d98d66"
     },
     {
       "id": "RULE-01",
@@ -450,9 +801,53 @@
         "区分手游合法、实验允许和证据不足，列出应单独开发的功能"
       ],
       "acceptance": "每项能回到版本、原始字段或画面。未确认的规则保留实验限制，静态数据不直接等同于实战可得。",
-      "status": "pending",
-      "attempts": 0,
-      "checkpoints": []
+      "status": "completed",
+      "attempts": 1,
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "已在 tools/check_rules.py 与 docs/国服适用性.md 对照腾讯 19.19.4-S20 快照核对 33 个一二费四星面板（99 项含 66 项血攻 0 差异）、94 行静态展开、3 枚 K/DA 巡演成员（莉莉娅/妮蔻/古拉加斯）与 7 枚英雄强化面板，保持 1-3 星限制",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:48:46Z",
+          "evidence": [
+            "tools/check_rules.py",
+            "tests/test_rules.py",
+            "docs/国服适用性.md"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "已核查高能流行纹章（id=71）在腾讯 equip.js 中缺失（22 条纹章项为 21 常规纹章加 3005 纹章之书）且 5 高能流行可原生凑齐，并逐条核对上游 c2856c4 catalog.data 的 69 组显式战斗互斥对与 2-1/3-2/4-2 单阶段专属清单（27/7/3 项）",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:48:46Z",
+          "evidence": [
+            "tools/check_rules.py",
+            "tests/test_rules.py",
+            "docs/国服适用性.md"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "已在 docs/国服适用性.md 与 tools/check_rules.py 区分国服常规合法、单场实验允许与证据不足三类，验证 CLI 拒绝 4 星/高能流行纹章/重复及超 3 强化而允许实验互斥对，并列出四星实验模式、选牌互斥提醒与巡演/假人三项单独开发清单",
+          "by": "antigravity-wave1",
+          "timestamp": "2026-12-31T03:48:46Z",
+          "evidence": [
+            "docs/国服适用性.md",
+            "tests/test_rules.py"
+          ]
+        }
+      ],
+      "started_at": "2026-12-31T03:41:56Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 15,
+      "completed_at": "2026-12-31T03:49:12Z",
+      "completed_by": "antigravity-wave1",
+      "result": "交付 tools/check_rules.py、tests/test_rules.py 与 docs/国服适用性.md，对照腾讯 19.19.4-S20 快照与上游 c2856c4 catalog.data 完成 33 个四星面板（99 项 0 差异）、高能流行纹章缺失与 69 组显式互斥对/单阶段限制核查，全量含 CATALOG 验证 passed",
+      "report": "docs/evidence/RULE-01.json",
+      "report_sha256": "c9785894323748208248f8a25945c07cca8a7df80e8e4f3b3249f76ac88b517d"
     },
     {
       "id": "UI-02",
@@ -811,6 +1206,1023 @@
       "result": "已核对公开范围和接手流程。完整验证结果 with_gaps，具体缺口归 IN-02、IN-03 和 IN-04 跟踪。",
       "report": "docs/evidence/GIT-01.json",
       "report_sha256": "5805a0c0e197599e31b06c6c282d6c7cd866bc462aa0b274cb6e20644200aecb"
+    },
+    {
+      "id": "UI-04",
+      "title": "支持从本机拖入录像和截图",
+      "goal": "G3",
+      "priority": "P0",
+      "role": "工作台",
+      "depends_on": [
+        "GIT-01"
+      ],
+      "paths": [
+        "web/media-drop.mjs",
+        "web/app.js",
+        "web/studies.js",
+        "web/audit.js",
+        "web/theme.css",
+        "src/studio/mod.rs",
+        "tests/media-drop.test.mjs",
+        "docs/工作台.md"
+      ],
+      "decisions": [
+        "ADR-003",
+        "ADR-005"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "steps": [
+        "确认现有文件入口、样本关联路径及丢失拖入的原因",
+        "接通拖放与文件选择，校验解码并保留已有实测输入",
+        "用本地媒体测试导入、错误保护和工作台回归"
+      ],
+      "acceptance": "在工作台拖入一段录像或一张截图即可打开实战对照，支持同名样本关联。错误文件不会替换已加载素材或丢弃实测记录，棋盘操作和手动选择仍可用。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "确认上传入口仅处理 change，棋盘使用 pointer 事件，页面无文件 dragover/drop 处理。样本索引另有多选入口。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:24:27Z",
+          "evidence": [
+            "web/studies.js",
+            "web/app.js",
+            "web/audit.js"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "窗口级接收文件，成功解码后切到实战对照，支持同名样本定位和样本列表多选关联。6 项事件和媒体测试通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:28:37Z",
+          "evidence": [
+            "web/media-drop.mjs",
+            "web/app.js",
+            "web/studies.js",
+            "web/audit.js",
+            "web/theme.css",
+            "src/studio/mod.rs",
+            "tests/media-drop.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "用浏览器内可拖动的文件源实测从空白区及棋盘拖入 MP4、替换 PNG、损坏 MP4 保留旧素材。验证桌面和窄屏、点选、两段关联及第 48 秒定位。正式本机端口 19719 页面与测试版一致。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:32:51Z",
+          "evidence": [
+            "tests/media-drop.test.mjs",
+            "docs/工作台.md",
+            "web/media-drop.mjs"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T02:24:27Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 3,
+      "completed_at": "2026-12-31T02:32:51Z",
+      "completed_by": "codex-local",
+      "result": "本地修复文件拖放，保留已有复盘与文件选择入口。295 项测试通过，4 组既有战前输入缺口未改动。",
+      "report": "docs/evidence/UI-04.json",
+      "report_sha256": "d495027b1075bf4e29953702bad74d9a8d118ddef1fa6d4fb8fab93f7ae60aca"
+    },
+    {
+      "id": "UI-05",
+      "title": "修正录像同排错位，从单场回放直接对照原片",
+      "goal": "G3",
+      "priority": "P0",
+      "role": "录像测量与回放",
+      "depends_on": [
+        "UI-04"
+      ],
+      "paths": [
+        "web/vision.mjs",
+        "web/capture.js",
+        "web/studies.js",
+        "web/playback.js",
+        "web/theme.css",
+        "tests/vision.test.mjs",
+        "tests/replay-comparison.test.mjs",
+        "docs/录像对照.md"
+      ],
+      "decisions": [
+        "ADR-003",
+        "ADR-005"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL",
+        "MEDIA"
+      ],
+      "steps": [
+        "复现同排棋子识别偏差与回放缺少对照入口",
+        "验证相邻格几何并保留真实错排与人工校对",
+        "接通回放的单局对照，确认原片标签后再评分",
+        "实测同一段录像、不同开局及窄屏，复查回归结果"
+      ],
+      "acceptance": "原片例子中间格建议 D6 并要求核实，真实半格错位不改动。从回放按同一开局与种子单局对照，复核实测才评分，不自动覆盖其他记录，不以该样本估计准确率。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 4,
+          "description": "H 片段前 180 秒每秒 2 帧复现 2-1。三名敌方落脚同排，血条中心 496、579、654，中间低 27 像素，输出 D7、C6、D5 且无提示。单场只显示战报，实战页要再次固定才出现对比。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:45:31Z",
+          "evidence": [
+            "web/vision.mjs",
+            "web/playback.js",
+            "web/studies.js",
+            "examples/observed-timed.json"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 4,
+          "description": "12 项识别测试通过。原 2 帧每秒复测得到对方 D7、D5、D6 待核和我方 A4、D7。另按 3 帧每秒重扫 11 段，23 个可见开局中另有 I 的 4-1 中间格从 C4 建议为 B4，复核原帧保留疑标。27 回合的时间、胜负、结算读数无变化。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:48:37Z",
+          "evidence": [
+            "tests/vision.test.mjs",
+            "web/vision.mjs",
+            "tools/check_recordings.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 4,
+          "description": "回放页与战报共用单场对照入口。用回放本身的请求和种子复算 1 局，核对胜负与时长，再提供同源实测确认。3 项测试覆盖旧测量隔离和重算不一致时保留用户输入。录像首帧流程独立开发在 UI-06。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T02:53:31Z",
+          "evidence": [
+            "web/playback.js",
+            "web/capture.js",
+            "web/studies.js",
+            "tests/replay-comparison.test.mjs"
+          ]
+        },
+        {
+          "step": 4,
+          "total": 4,
+          "description": "H 2-1 改正为对方 D7、D6、D5，中间一格待核对。实际切换 A4 凯南和凯隐后分别预测我方胜 21.75 秒与对方胜 15.25 秒。回放对照检查单场种子、评分确认和旧记录保护，桌面与窄屏均复查。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:33:16Z",
+          "evidence": [
+            "tests/replay-comparison.test.mjs",
+            "docs/录像对照.md",
+            "tests/vision.test.mjs"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T02:45:31Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 7,
+      "completed_at": "2026-12-31T03:42:58Z",
+      "completed_by": "codex-local",
+      "result": "修复同排误判，保留错排和待核对标记。单场对照沿用实际开局和种子。实测 H 2-1，桌面、窄屏、回放保护与整套回归通过。",
+      "report": "docs/evidence/UI-05.json",
+      "report_sha256": "142fbb6e84f39fbad7e345286f5d7061170f76361cebb6030699bf447a2baa42"
+    },
+    {
+      "id": "UI-06",
+      "title": "从开战首帧推演，双棋盘同步展示录像轨迹与模型",
+      "goal": "G4",
+      "priority": "P0",
+      "role": "录像对照",
+      "depends_on": [
+        "UI-04"
+      ],
+      "paths": [
+        "web/round-grid.mjs",
+        "web/round-view.js",
+        "web/round-view.css",
+        "web/app.js",
+        "web/opening-labels.mjs",
+        "src/studio/mod.rs",
+        "tests/round-grid.test.mjs",
+        "tools/opening_labels.mjs",
+        "docs/decisions/ADR-007.md"
+      ],
+      "decisions": [
+        "ADR-003",
+        "ADR-005"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL",
+        "MEDIA"
+      ],
+      "steps": [
+        "分离首帧输入和之后的实测记录，避免从结算、后续穿装和模拟反推开局",
+        "用实际血条和开局锚点重建跨半场轨迹，标注不确定与缺失",
+        "同步两个 7×8 棋盘与时间轴，简化导入、首帧校对和差异查看",
+        "验证录像与预测隔离、可见开局和无法识别的回合，检查桌面与窄屏"
+      ],
+      "acceptance": "拖入本地录像后能自动拆回合，可回看识别的实战网格。由本回合首帧的明确阵容独立预测，修改后续结算不影响预测。未知棋子允许人工补齐。对照页能同步播放两块棋盘、定位原片并区分胜负、时间和可测的血量差。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 4,
+          "description": "严格选取扫描开战时刻的单帧，晚帧、跨回合和反向镜头不会补位。白名单限制开局字段。5 个回顾样例共 25 组棋子与 3 组装备颜色统计用于预填，未使用后续穿装、胜负与时长。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:03:43Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "tests/round-grid.test.mjs",
+            "web/opening-labels.mjs",
+            "tools/opening_labels.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 4,
+          "description": "全棋盘追踪采用首帧高度校正、同阵营同星的双向最近匹配和遮挡留空。H 片段 2-1 在 2 帧每秒下共有 56 个时刻，棋子可穿越中线。单元测试覆盖同名、重叠、失联和换镜头。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:03:43Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "web/vision.mjs",
+            "tests/round-grid.test.mjs",
+            "tests/vision.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 4,
+          "description": "拖入后自动扫描，默认双棋盘，原片可切换。单独检查了开战后 0.5 秒首次差异、第 12 秒血条遮挡、21.75 秒后模拟保持终局。手工评分入口折叠。实战伤害可按结算原图指派，不能据模拟排名推断。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:05:10Z",
+          "evidence": [
+            "web/round-view.js",
+            "web/round-view.css",
+            "web/capture.js",
+            "web/studies.js",
+            "web/app.js",
+            "src/studio/mod.rs"
+          ]
+        },
+        {
+          "step": 4,
+          "total": 4,
+          "description": "复测 11 段录像 27 回合，21 个首帧可见双方，3 个已标注开局无需补全即可推演。浏览器实测 H 2-1 自动预测、2-2 观战拦截、2-3 身份留空，A 2-1 定位到 5 号缺项。390×844 双棋盘同时可见，1280×720 可同步播放。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:33:16Z",
+          "evidence": [
+            "tests/round-grid.test.mjs",
+            "docs/decisions/ADR-007.md",
+            "tools/opening_labels.mjs",
+            "web/round-view.js"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T02:54:55Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 9,
+      "completed_at": "2026-12-31T03:42:58Z",
+      "completed_by": "codex-local",
+      "result": "自动按回合取首帧并单场推演，独立还原视频的 7×8 轨迹，按开战相对时间同步。首帧与后续结算隔离。完整验证含 11 段录像 27 回合，FFmpeg 有 21 个双边首帧和 3 个可自动运行的已标注开局，陌生身份需核对。",
+      "report": "docs/evidence/UI-06.json",
+      "report_sha256": "142fbb6e84f39fbad7e345286f5d7061170f76361cebb6030699bf447a2baa42"
+    },
+    {
+      "id": "UI-07",
+      "title": "提供无需原片即可打开的实战双棋盘示例与说明",
+      "goal": "G4",
+      "priority": "P0",
+      "role": "实战示例与说明",
+      "depends_on": [
+        "UI-04"
+      ],
+      "paths": [
+        "web/round-example.mjs",
+        "tests/round-example.test.mjs",
+        "docs/工作台.md",
+        "docs/decisions/README.md"
+      ],
+      "decisions": [
+        "ADR-003",
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL",
+        "MEDIA"
+      ],
+      "steps": [
+        "从回顾录像生成最小数值样例，核对来源和字段隔离",
+        "通过 UI-06 的双棋盘读取样例，确认首帧重演、直接链接及正常录像入口"
+      ],
+      "acceptance": "打开示例可在不上传和不读取个人文件的情况下同步对照。清楚区分现有测量和重新计算的预测。示例不包含原片、个人标注、预测战报，不参与其他文件的识别。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 2,
+          "description": "以 H 2-1 的首帧、56 个后续血条采样与独立结算构建可共享的最小数值样例。测试交换后续血条、胜方、时长和结算归属，实发 replay 请求逐字段相同。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:23:59Z",
+          "evidence": [
+            "web/round-example.mjs",
+            "tests/round-example.test.mjs",
+            "tools/opening_labels.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 2,
+          "description": "验证直达示例与从拖入区进入两条路径，能选棋子、定位首次差异、改首帧重跑并打开另一段录像。导出的 JSON 与独立生成的请求按字节一致，用 CLI 复算为我方胜 21750 毫秒。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:33:17Z",
+          "evidence": [
+            "tests/round-example.test.mjs",
+            "docs/工作台.md",
+            "docs/decisions/README.md",
+            "web/round-example.mjs"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T03:19:33Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 10,
+      "completed_at": "2026-12-31T03:42:58Z",
+      "completed_by": "codex-local",
+      "result": "一键打开 2-1 双棋盘示例，使用首帧与其后 55 个采样点，独立标注结算并实时重算。验证 CLI 与网页请求逐字节相同，修改战斗和结算不影响输入。完整回归与复测通过。",
+      "report": "docs/evidence/UI-07.json",
+      "report_sha256": "142fbb6e84f39fbad7e345286f5d7061170f76361cebb6030699bf447a2baa42"
+    },
+    {
+      "id": "UI-08",
+      "title": "修复双棋盘从零秒播放或重播时卡住",
+      "goal": "G4",
+      "priority": "P0",
+      "role": "实战播放计时",
+      "depends_on": [
+        "UI-06",
+        "UI-07"
+      ],
+      "paths": [
+        "web/round-view.js",
+        "tests/round-playback.test.mjs"
+      ],
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "steps": [
+        "复现从零秒启动时的首个动画帧越界与按钮假播放",
+        "统一时钟来源，限制起止边界，防止已暂停的回调恢复播放",
+        "回归从零开始、拖回开头、播完重播、暂停、切换原片与快速操作"
+      ],
+      "acceptance": "点击播放后时钟应从 0 稳定向前，两块棋盘同步更新。回到开头和终局重播均有效。暂停、切换回合或启动失败后不遗留动画循环。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "Chrome 第 7 次返零启动时复现了暂停图标和 0.00 秒不动。控制台显示 roundSnapshot 读取不存在帧的 actors 失败。首个动画时间戳早于点击时 performance.now()，负数向下取整会访问 -1。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:48:47Z",
+          "evidence": [
+            "web/round-view.js"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "首个动画帧建立计时基准，后续时间单调递增，模拟帧下界限制为零。每次播放独立取消过期回调，渲染错误时恢复播放按钮。4 个回放用例已从失败转为通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:51:10Z",
+          "evidence": [
+            "web/round-view.js",
+            "tests/round-playback.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "仅用隔离的 Node 虚拟时钟与视频桩测试，四档速度累计 100 次返零播放，验证负时间差、重播、暂停、视频延迟与渲染错误。5 个播放测试通过，快速验证通过 54 个前端和 280 个 Rust 测试。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:53:52Z",
+          "evidence": [
+            "tests/round-playback.test.mjs",
+            "web/round-view.js"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T03:46:37Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 16,
+      "completed_at": "2026-12-31T03:54:20Z",
+      "completed_by": "codex-local",
+      "result": "以首个动画时间戳为原点，隔离旧播放回调，修正零秒越界。100 次返零及原片播放器桩通过。未接触使用中的页面。",
+      "report": "docs/evidence/UI-08.json",
+      "report_sha256": "266ff88777dd4e55f4ab45ff9bccec4bd65c34251802df80f6a4b2f7b7638d54"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "UI-09",
+      "title": "前后帧共同核对短时遮挡的棋子位置和身份",
+      "role": "录像轨迹",
+      "depends_on": [
+        "UI-08"
+      ],
+      "paths": [
+        "web/round-grid.mjs",
+        "web/round-view.js",
+        "tests/round-occlusion.test.mjs",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md"
+      ],
+      "steps": [
+        "用已有 2-1 数值样例重现单帧丢失与星级跳变",
+        "只用前后同一实例与同格证据补短时遮挡，区分位置推定、身份推定和实测血量",
+        "检查无复活、无错绑、不开局回填和同步播放"
+      ],
+      "acceptance": "在 8.49 秒 D5 的萨勒芬妮可按前后证据定位。短暂的星级错读可以恢复身份。没有后续证据、位置变化、冲突、切镜和长时间失踪不补。保留读不到的血量和原始读数。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "2 Hz 样例在 8.49 秒采用 8.00 秒读数。原实现 D5 短缺、5.50 秒与 9.00 秒星标错读、两帧遮挡三个回归用例失败。保留撤离、移动、冲突和切镜反例。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:55:43Z",
+          "evidence": [
+            "tests/round-occlusion.test.mjs",
+            "web/round-example.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "第二遍只看原始采样，要求前后同一实例同格、另有独立稳定棋子，缺失累计不超过一秒。有血条但星级跳变保留实测血量，无血条只标遮挡。两种推定都不计预测差异。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:57:02Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "web/round-view.js",
+            "tests/round-occlusion.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "8 项轨迹测试通过，覆盖 32 种同时丢失组合、双芬妮分开、C5 星标跳变、缺帧时停用比较与遮挡 UI。快速回归通过 62 个前端和 280 个 Rust 测试。原始样例未改。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T03:57:43Z",
+          "evidence": [
+            "tests/round-occlusion.test.mjs",
+            "docs/decisions/ADR-007.md",
+            "docs/录像对照.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T03:54:20Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 17,
+      "completed_at": "2026-12-31T03:58:15Z",
+      "completed_by": "codex-local",
+      "result": "修复 D5 及 D6 遮挡，保留双实例和星级抖动的血条证据。推定有来源且不参与评估，8 项遮挡测试通过。当前只验证了项目数值样例和合成数据。",
+      "report": "docs/evidence/UI-09.json",
+      "report_sha256": "e460995e89755e3391cffeaa95b1953348d513dffc8a3887056480cbcd08f41c"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "UI-10",
+      "title": "自动复核遮挡处的血条并按真实时刻补读附近画面",
+      "role": "录像数据获取",
+      "depends_on": [
+        "UI-09"
+      ],
+      "paths": [
+        "web/round-grid.mjs",
+        "web/vision.mjs",
+        "web/capture.js",
+        "web/round-view.js",
+        "tests/round-resample.test.mjs",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md"
+      ],
+      "steps": [
+        "构造只含数字和人工像素的遮挡、回血、低血量、换镜和中断样例",
+        "按前后位置复查当前帧血条，在局部缺口两侧限量追加采样并标明读数时刻",
+        "核对新增数据不会覆盖首帧、原始血量、结算、模拟请求及独立差异判定"
+      ],
+      "acceptance": "血条局部可见时仅用当帧证据提取百分比。被完整遮挡时保留空值，优先在附近取得新的带时间戳观测。补采可中断，不能跨越镜头或把补采当成原采样时刻的血量。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "新增合成血条与内存解码器。五组测试在旧实现失败。覆盖低血量、局部飘字、完整遮挡、颜色冲突、护盾、回血、切镜、乱序和用户中断。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:00:14Z",
+          "evidence": [
+            "tests/round-resample.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "新增当帧多行血条复读、独立前后 125 ms 邻近观测和每回合 36 次上限。复读只接收像素区域和阵营，另验参照棋子。保留用户取消，其他解码异常保留常规数据。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:03:36Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "web/vision.mjs",
+            "web/capture.js",
+            "web/round-view.js"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "七项复读测试通过，包括内存播放器的 scanVideo 至轨迹联调、反向排序、位置改判、完整遮挡、补采失败和取消。快速验证通过 69 个前端和 281 个 Rust 测试。尚无独立录像精度结论。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:03:57Z",
+          "evidence": [
+            "tests/round-resample.test.mjs",
+            "docs/录像对照.md",
+            "docs/decisions/ADR-007.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T03:58:15Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 18,
+      "completed_at": "2026-12-31T04:04:42Z",
+      "completed_by": "codex-local",
+      "result": "标准验证通过。复读通过同一个扫描解码流程，采样点精度仍受浏览器和帧率影响。未打开用户录像或浏览器，本轮仅用合成像素与内置数值轨迹。",
+      "report": "docs/evidence/UI-10.json",
+      "report_sha256": "73589c86d64ed6c927c8dee18389ca09e2f9fe315eea5dfb7b78ad5b659087c5"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "UI-11",
+      "title": "整场录像数据导出、逐棋子血量百分比与缺口定位",
+      "role": "数据获取与复核",
+      "depends_on": [
+        "UI-10"
+      ],
+      "paths": [
+        "src/studio/mod.rs",
+        "web/round-data.mjs",
+        "web/round-view.js",
+        "web/round-view.css",
+        "tests/round-data.test.mjs",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md",
+        "docs/测试计划.md",
+        "docs/项目目标.md"
+      ],
+      "steps": [
+        "固定录像独立数据契约、状态分类与可核对的覆盖率分母",
+        "接入本局导出、每枚棋子血量轨迹及缺口定位，不依赖预测或文件名",
+        "用样例对照数值、原始证据、缺失尾段和泄漏边界，验证打包后的独立服务"
+      ],
+      "acceptance": "在无预测或预测变更情况下都能从首帧到结算导出每个观测时刻、各成员阵营、格子、血条百分比与证据类型。区分直接读数、前后推定、局部复读、匿名、缺口及最后可见后的未知状态。覆盖率列明分母，补采不重复计数。看得到并能定位读不清的时刻。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "先固定 56 个常规采样、203 个实例时间点、199 条直接跟踪、201 个可读百分比、184 次清晰定位、4 次推定和 77 个尾段未知。原项目没有独立的整局观测数据导出，新增契约测试先失败。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:06:11Z",
+          "evidence": [
+            "tests/round-data.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "新增 jcc-observations/1 与多回合 jcc-recording/1。播放器按开局编号记录可见格子、血条读数、推定证据和尾段未知。支持未预测时导出、定位缺口和逐棋子血量图。六项数据契约及界面联动测试通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:09:56Z",
+          "evidence": [
+            "src/studio/mod.rs",
+            "web/round-data.mjs",
+            "web/round-view.js",
+            "web/round-view.css",
+            "tests/round-data.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "在独立服务与内存 DOM 中实际调用打包脚本，1460 / 390 两个宽度参数下均验证返零、8.49 秒同名棋子、两处缺口跳转、血量图点击和导出。每次仅请求一次首帧预测，导出与请求一致。无用户浏览器、原片或像素级布局验证。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:12:01Z",
+          "evidence": [
+            "tests/round-data.test.mjs",
+            "docs/项目目标.md",
+            "docs/测试计划.md",
+            "docs/录像对照.md",
+            "docs/decisions/ADR-007.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T04:04:42Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 19,
+      "completed_at": "2026-12-31T04:12:46Z",
+      "completed_by": "codex-local",
+      "result": "已能对每个可读回合导出实战观测，无需运行预测。内置样例实测覆盖 201 / 203，识别正确率仍需独立标注。辅助遮挡试验发现一例双帧遮挡错绑，转入 QA-03。",
+      "report": "docs/evidence/UI-11.json",
+      "report_sha256": "3a760358f5af1db735a5f4f6bed629533e8e305f627a913a579af5aab92d69bc"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "QA-03",
+      "title": "逐点遮挡回测与并发星级误读的身份保护",
+      "role": "录像识别验证",
+      "depends_on": [
+        "UI-11"
+      ],
+      "paths": [
+        "web/round-grid.mjs",
+        "tools/check_round_recovery.mjs",
+        "tests/round-recovery.test.mjs",
+        "docs/测试计划.md",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md"
+      ],
+      "steps": [
+        "在项目自带数值观测上逐次隐藏单个或连续两个读数及翻转星级，复现身份跳换",
+        "区分近处星标冲突和远处同星级目标，使用实例偏移与前后观测复核",
+        "报告匹配、未判定、错绑和伪血量，回归内置样例、独立打包服务及全套测试"
+      ],
+      "acceptance": "不接触个人录像或浏览器。在数值退化测试中修复多棋子遮挡叠加错星发生的错绑，保留不确定性，无额外伪造血量。基准和证据可重复，明确受控测试与独立录像准确率的区别。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "将数值样例中的可靠观测逐点隐藏或错标，930 个受控扰动。基线 8.50 秒起连续漏检的第 5 枚取走第 4 枚的血条，19.00 / 19.50 秒并发扰动另见两次错绑。三个新增测试在修改前失败。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:14:00Z",
+          "evidence": [
+            "tools/check_round_recovery.mjs",
+            "tests/round-recovery.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "先用不依赖星级的同阵营近邻确认可疑血条，保护其可能的归属。仅在星标冲突时复算原装备高度。前后同格并有另外参照后才能恢复。930 次受控退化未再出现错绑或伪血量。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:16:16Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "tools/check_round_recovery.mjs",
+            "tests/round-recovery.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "逐点退化检测通过，原地 797/863 恢复，66 次保留未知，另有 67 次位置变化保留未知。合成 8 对 8 经抖动、混合误读和不同采样率回归。快速验证通过 80 个前端测试，独立服务内存 DOM 再测两种宽度参数和导出通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:17:34Z",
+          "evidence": [
+            "tools/check_round_recovery.mjs",
+            "tests/round-recovery.test.mjs",
+            "docs/测试计划.md",
+            "docs/decisions/ADR-007.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T04:12:46Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 20,
+      "completed_at": "2026-12-31T04:18:00Z",
+      "completed_by": "codex-local",
+      "result": "930 组受控扰动后未再发现错绑、盗用其他血条或虚构血量。原地找回 797/863，其余未判定，移动区间不按原地补齐。80 个前端测试与全量验证通过。",
+      "report": "docs/evidence/QA-03.json",
+      "report_sha256": "eaf53c8d75d3edb32ae20f101af4bfb0225288648472ffdd37209fc013096957"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "DATA-01",
+      "title": "分离轨迹文件与人工标注格式，支持命令行批量提取",
+      "role": "离线采集接口",
+      "depends_on": [
+        "QA-03"
+      ],
+      "paths": [
+        "web/round-data.mjs",
+        "web/round-grid.mjs",
+        "web/capture.js",
+        "tools/analyze_recording.mjs",
+        "tools/round_extraction.mjs",
+        "tests/round-data.test.mjs",
+        "tests/round-extraction.test.mjs",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md",
+        "docs/测试计划.md"
+      ],
+      "steps": [
+        "验证已有人工标注索引的格式冲突，固定与网页一致的逐回合数据契约",
+        "共用回合定位、轨迹补读和白名单导出，保留旧版识别命令行为",
+        "使用人工生成的无声色条输入进行端到端采集、数据泄漏检查和网页联调回归"
+      ],
+      "acceptance": "保留既有标注索引和 jcc-vision/1，新增不与旧格式同名的独立回合轨迹格式。仅使用显式本地输入，命令行和网页采集共用实际跟踪和数据字段，无需账号、浏览器或推演。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "tests/round-data 确认 jcc-observations/1 已由 data/observations.json 使用。对新版单回合定义独立 jcc-round-trace/1，保留 jcc-recording/1 批量容器。旧实现缺少命令行轨迹模式。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:19:35Z",
+          "evidence": [
+            "tests/round-data.test.mjs",
+            "tests/round-extraction.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "命令行新增 --trajectories 运行共用的回合边界、对齐读数、前后帧核对、局部复读和导出。单回合用 jcc-round-trace/1。8 fps 人工色条暴露 ffmpeg 默认精确跳转提前 110 ms 的问题，改用关键帧预读后按请求时间取帧，原命令默认保持不变。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:21:48Z",
+          "evidence": [
+            "tools/analyze_recording.mjs",
+            "tools/round_extraction.mjs",
+            "web/round-grid.mjs",
+            "web/round-data.mjs",
+            "tests/round-extraction.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "2-1 网页与离线提取的 56 帧、5 个成员和结算逐项相同。8 Hz 合成信号的真实编解码联调通过，1000 ms 开战、7000 ms 结束、3000 ms 复读为 50%。改从 137 ms 开始按 4 Hz 扫描，两端均晚 12 ms。85 项前端、281 项 Rust 测试通过。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:22:58Z",
+          "evidence": [
+            "tests/round-extraction.test.mjs",
+            "docs/录像对照.md",
+            "docs/测试计划.md",
+            "docs/decisions/ADR-007.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T04:18:11Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 21,
+      "completed_at": "2026-12-31T04:23:27Z",
+      "completed_by": "codex-local",
+      "result": "独立轨迹格式已与人工标注分开。默认旧命令保留，新增 --trajectories 使用统一跟踪和时间校正。标准验证 11 组通过，独立数值与人工信号通过。未使用个人素材，未知帧与识别误差仍需独立数据核对。",
+      "report": "docs/evidence/DATA-01.json",
+      "report_sha256": "b8df95086d13652c919b1bb277d63eefbadd8fcb40f6f9174f41a3fab869bca1"
+    },
+    {
+      "goal": "G4",
+      "priority": "P0",
+      "decisions": [
+        "ADR-005",
+        "ADR-007"
+      ],
+      "checks": [
+        "PLAN",
+        "TOOLS",
+        "RUST",
+        "WEB",
+        "INDEX",
+        "FMT",
+        "LINT",
+        "BUILD",
+        "STUDIO",
+        "GAPS",
+        "CAL"
+      ],
+      "id": "DATA-02",
+      "title": "保留位移中的棋子身份和前后格，按实测补采短缺口",
+      "role": "动态轨迹复核",
+      "depends_on": [
+        "DATA-01"
+      ],
+      "paths": [
+        "web/round-grid.mjs",
+        "web/round-view.js",
+        "web/round-data.mjs",
+        "tests/round-motion.test.mjs",
+        "docs/录像对照.md",
+        "docs/decisions/ADR-007.md",
+        "docs/测试计划.md"
+      ],
+      "steps": [
+        "遮掉数值样例中移动棋子的一帧，复现相邻不同格时缺乏轨迹说明和补读",
+        "用前后可靠身份和独立参照标出位置未知区间，按各自时刻补采真实读数，不造中间格或血量",
+        "验证移动、视角变化、永久消失、同名棋子、录像导出和预测隔离，重跑受控扰动和服务"
+      ],
+      "acceptance": "位移前后格子不同且中间一帧漏检时可以显示同一实例的前后格和两个时间。无法确认的当前格和血量保持空值。新增的邻近实测不改变常规读数、预测或差异判定。",
+      "status": "completed",
+      "checkpoints": [
+        {
+          "step": 1,
+          "total": 3,
+          "description": "隐藏第 4 枚棋子 1.5 秒时的读数。1 秒位于对方 A4，2 秒位于对方 C5，原轨迹未提供这段位移的身份说明，也没有触发局部补采。加入自动排除切镜、永久退出、冲突和错位补采的测试。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:24:49Z",
+          "evidence": [
+            "tests/round-motion.test.mjs"
+          ]
+        },
+        {
+          "step": 2,
+          "total": 3,
+          "description": "不同格时保存实例、前后格子与时间，显示换格待定位。补采必须实际测到该棋子且可由前后位置解释。原时刻仍为 missing，血量未知，不计清晰格数或预测偏差。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:26:34Z",
+          "evidence": [
+            "web/round-grid.mjs",
+            "web/round-data.mjs",
+            "web/round-view.js",
+            "tests/round-motion.test.mjs"
+          ]
+        },
+        {
+          "step": 3,
+          "total": 3,
+          "description": "单帧和双帧遮挡共 21 个移动区间，前后格和时刻全部保留，缺口无占位或伪血量。跨视角、长缺口、偏离路径和冲突自动放弃。930 组受控测试再测通过，网页与离线 56 帧逐项一致，快速验证通过 90 项前端和 281 项 Rust 测试。",
+          "by": "codex-local",
+          "timestamp": "2026-12-31T04:27:07Z",
+          "evidence": [
+            "tests/round-motion.test.mjs",
+            "docs/录像对照.md",
+            "docs/测试计划.md",
+            "docs/decisions/ADR-007.md"
+          ]
+        }
+      ],
+      "attempts": 1,
+      "started_at": "2026-12-31T04:23:55Z",
+      "started_at_commit": "ff793a459d547b6730af09c0274f03a46d4f926b",
+      "session": 22,
+      "completed_at": "2026-12-31T04:27:38Z",
+      "completed_by": "codex-local",
+      "result": "保存换格前后两个时间和位置，补采保留自己的真实时刻。21 次移动缺口测试、930 组受控扰动和全部 11 组标准验证通过。未从用户浏览器或原片取样。独立实战准确率待核对。",
+      "report": "docs/evidence/DATA-02.json",
+      "report_sha256": "dbca3c317bb7bc0fea657596b154cdeb8f75304b996696965aef4222a559cb5e"
     }
   ]
 }
