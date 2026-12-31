@@ -415,6 +415,7 @@ function replayMapFrame() {
     </defs>
     <g class="cells">${boardGrid(false)}</g>
     <line class="replay-equator" x1="16" y1="${midY}" x2="${w - 16}" y2="${midY}"/>
+    <g class="aux-traces"></g>
     <g class="markers"></g>
     <g class="map-traces"></g>
     <g class="impact-layer"></g>
@@ -703,22 +704,41 @@ function drawLog() {
       .join('') || empty('没有符合筛选条件的事件');
 }
 
-function targetArrow(from, to, primary) {
+function targetArrow(from, to, primary, side = 'board') {
   if (to == null || !tiles[from] || !tiles[to] || from === to) return '';
-  const [x, y] = point(from),
+  const [x1, y1] = point(from),
     [x2, y2] = point(to);
-  const len = Math.hypot(x2 - x, y2 - y);
+  const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 1) return '';
-  const vx = (x2 - x) / len,
-    vy = (y2 - y) / len;
-  const pt = (d, orth = 0) => `${(x + vx * d - vy * orth).toFixed(1)} ${(y + vy * d + vx * orth).toFixed(1)}`;
-  const start = 33,
-    end = Math.max(start + 8, len - 36),
-    w = primary ? 7.5 : 5;
-  const cls = primary ? 'aim-primary' : 'aim-aux';
-  const line = `M${pt(start)}L${pt(end - w)}`;
-  const tip = `M${pt(end)}L${pt(end - 1.7 * w, w)}L${pt(end - 1.7 * w, -w)}Z`;
-  return `<path d="${line}" class="${cls} aim-under"/><path d="${line}" class="${cls} aim-line"/><path d="${tip}" class="${cls} aim-tip"/>`;
+  const vx = (x2 - x1) / len,
+    vy = (y2 - y1) / len;
+  // Gentle right-hand quadratic curve separates mutual A<->B targets automatically
+  // and avoids rigid straight lines stacking over intermediate hexes.
+  const nx = -vy,
+    ny = vx;
+  const bend = primary ? Math.min(22, Math.max(8, len * 0.1)) : Math.min(28, Math.max(12, len * 0.14));
+  const cx = (x1 + x2) / 2 + nx * bend,
+    cy = (y1 + y2) / 2 + ny * bend;
+
+  const dStart = Math.hypot(cx - x1, cy - y1) || 1;
+  const sx = x1 + ((cx - x1) / dStart) * 32,
+    sy = y1 + ((cy - y1) / dStart) * 32;
+
+  const dEnd = Math.hypot(x2 - cx, y2 - cy) || 1;
+  const ex = (x2 - cx) / dEnd,
+    ey = (y2 - cy) / dEnd;
+  const tipDist = primary ? 37 : 35;
+  const tx = x2 - ex * tipDist,
+    ty = y2 - ey * tipDist;
+  const w = primary ? 7 : 4.5;
+  const bx = tx - ex * (w * 0.9),
+    by = ty - ey * (w * 0.9);
+
+  const cls = `${primary ? 'aim-primary' : 'aim-aux'} ${side}`;
+  const curve = `M${sx.toFixed(1)} ${sy.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  const tip = `M${tx.toFixed(1)} ${ty.toFixed(1)}L${(tx - 1.65 * w * ex - w * ey).toFixed(1)} ${(ty - 1.65 * w * ey + w * ex).toFixed(1)}L${(tx - 1.65 * w * ex + w * ey).toFixed(1)} ${(ty - 1.65 * w * ey - w * ex).toFixed(1)}Z`;
+  const under = primary ? `<path d="${curve}" class="${cls} aim-under"/>` : '';
+  return `${under}<path d="${curve}" class="${cls} aim-line"/><path d="${tip}" class="${cls} aim-tip"/>`;
 }
 
 function replayPawn(m, cell, selected, isTarget, frame, casting, attacking) {
@@ -807,22 +827,29 @@ function drawMap() {
       .join('');
   }
 
-  // Target arrows (all living units when showAllTargets is on + bold primary arrow for focused unit)
-  const tracesEl = $('.replay-arena .map-traces');
-  if (tracesEl) {
-    let arrows = '';
+  // Auxiliary target arrows sit UNDER pawns so they never slice across portraits.
+  const auxEl = $('.replay-arena .aux-traces');
+  if (auxEl) {
+    let aux = '';
     if (player.showAllTargets) {
       for (let i = 0; i < actors.length; i++) {
         if (i === player.focus) continue;
         const a = actors[i];
         const t = a?.hp > 0 && a.target != null ? actors[a.target] : null;
-        if (t?.hp > 0) arrows += targetArrow(a.cell, t.cell, false);
+        if (t?.hp > 0) aux += targetArrow(a.cell, t.cell, false, player.actors[i]?.side || 'board');
       }
     }
+    auxEl.innerHTML = aux;
+  }
+
+  // Primary target arrow sits cleanly ABOVE pawns for the selected unit only.
+  const tracesEl = $('.replay-arena .map-traces');
+  if (tracesEl) {
+    let primary = '';
     if (focused?.hp > 0 && primaryTarget != null && actors[primaryTarget]?.hp > 0) {
-      arrows += targetArrow(focused.cell, actors[primaryTarget].cell, true);
+      primary = targetArrow(focused.cell, actors[primaryTarget].cell, true, player.actors[player.focus]?.side || 'board');
     }
-    tracesEl.innerHTML = arrows;
+    tracesEl.innerHTML = primary;
   }
 
   // Floating impact numbers for hits involving the focused unit on this exact tick

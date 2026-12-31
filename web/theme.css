@@ -3436,43 +3436,52 @@ dialog.archive-dialog {
 .rbar-mp {
   fill: #4db4ff;
 }
+.replay-arena .aux-traces,
 .replay-arena .map-traces,
 .replay-arena .impact-layer {
   pointer-events: none;
 }
 .aim-under {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.92);
-  stroke-width: 7.5;
+  stroke: rgba(255, 255, 255, 0.94);
+  stroke-width: 7;
   stroke-linecap: round;
 }
 .aim-primary.aim-line {
   fill: none;
-  stroke: #126b5b;
-  stroke-width: 3.8;
+  stroke: #0e7a66;
+  stroke-width: 3.4;
   stroke-linecap: round;
 }
+.aim-primary.opponent.aim-line {
+  stroke: #c84b36;
+}
 .aim-primary.aim-tip {
-  fill: #126b5b;
+  fill: #0e7a66;
   stroke: #ffffff;
-  stroke-width: 2.5;
+  stroke-width: 2.2;
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
-.aim-aux.aim-under {
-  stroke-width: 4.5;
-  opacity: 0.65;
+.aim-primary.opponent.aim-tip {
+  fill: #c84b36;
 }
 .aim-aux.aim-line {
   fill: none;
-  stroke: #697c78;
-  stroke-width: 2;
-  stroke-dasharray: 5 5;
-  opacity: 0.78;
+  stroke: #1c8b76;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0.36;
+}
+.aim-aux.opponent.aim-line {
+  stroke: #d05d47;
 }
 .aim-aux.aim-tip {
-  fill: #697c78;
-  opacity: 0.85;
+  fill: #1c8b76;
+  opacity: 0.56;
+}
+.aim-aux.opponent.aim-tip {
+  fill: #d05d47;
 }
 .impact-num {
   font-size: 20px;
