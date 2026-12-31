@@ -268,6 +268,7 @@ impl Search<'_> {
                         && members[i].star == members[j].star
                         && members[i].items == members[j].items
                         && members[i].timed_items == members[j].timed_items
+                        && team.unit_histories[i] == team.unit_histories[j]
                     {
                         continue;
                     }

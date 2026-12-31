@@ -211,3 +211,44 @@ fn swaps_involving_the_protected_actor_are_not_equivalent() {
         assert_eq!(original.optimize(&settings).unwrap().unique_candidates, 53);
     }
 }
+
+#[test]
+fn different_unit_histories_keep_the_direct_swap_in_the_search() {
+    let mut request: Request = serde_json::from_value(json!({
+        "seed": 4,
+        "board":[
+            {"hero":"阿狸","at":"A3","history":{"boosts":{"health":400}}},
+            {"hero":"阿狸","at":"D6"}
+        ],
+        "opponent":[{"hero":4552,"at":"A5","star":3}]
+    }))
+    .unwrap();
+    let mut swapped = request.clone();
+    swapped.board[0].at = request.board[1].at.clone();
+    swapped.board[1].at = request.board[0].at.clone();
+    let original = request.prepare().unwrap();
+    let after = swapped.prepare().unwrap();
+    assert_eq!(original.sample(16).unwrap().totals.board_wins, 0);
+    assert_eq!(after.sample(16).unwrap().totals.board_wins, 15);
+    let result = original.optimize(&quick()).unwrap();
+    assert_eq!(result.unique_candidates, 53);
+    assert_eq!(result.validation_seed, 24);
+    request.seed = result.validation_seed;
+    swapped.seed = result.validation_seed;
+    let wins = |r: &Request| {
+        r.prepare()
+            .unwrap()
+            .sample(result.budget.validation_runs)
+            .unwrap()
+            .totals
+            .board_wins
+    };
+    assert_eq!((wins(&request), wins(&swapped)), (0, 36));
+    // Identical histories restore the ordinary duplicate pruning rule.
+    request.board[1].history = request.board[0].history.clone();
+    for profile in [Ruleset::Jcc, Ruleset::Tft] {
+        request.profile = profile;
+        let plan = request.prepare().unwrap().optimize(&quick()).unwrap();
+        assert_eq!(plan.unique_candidates, 52);
+    }
+}
