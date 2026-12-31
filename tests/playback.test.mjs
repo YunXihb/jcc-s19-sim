@@ -12,6 +12,7 @@ const exchanged = [{ ...first, at: second.at }, { ...second, at: first.at }];
 function harness() {
   const sandbox = vm.createContext({
     actions: {}, changes: {}, inputs: {},
+    modal: { open: false, addEventListener() {} }, scan: {},
     document: { addEventListener() {} },
     state: { page: 'edit', cell: 0 },
     tiles: [{ side: 'board', at: 'A1' }],
