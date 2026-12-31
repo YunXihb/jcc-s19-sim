@@ -51,6 +51,19 @@ def verify(binary, url):
         raise RuntimeError("缺少工作台模块")
     if shutil.which("node"):
         subprocess.run(["node", "--check", "--input-type=module"], input=script.group(1).encode(), check=True)
+        with client.open(url + "grid", timeout=10) as response:
+            grid_page = response.read()
+        local_page = subprocess.check_output(
+            ["node", "--input-type=module", "-e",
+             "import { buildGridConverter } from './tools/build_grid_converter.mjs';"
+             "process.stdout.write(buildGridConverter());"],
+            cwd=ROOT, timeout=20,
+        )
+        check(grid_page, local_page, "独立录像转换页与服务内置版本")
+        for document in (page, grid_page.decode()):
+            for token in ("本机图标库", "IconCatalog", "LocalIcons", "data:image/svg+xml,"):
+                if token not in document:
+                    raise RuntimeError(f"页面缺少本地图标模块或页签标记 {token}")
     info = api("bootstrap")
     check(info["schema"], "jcc-studio/1", "接口版本")
     check(len(info["grid"]["cells"]), 56, "格位总数")

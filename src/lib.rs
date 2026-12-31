@@ -8,7 +8,11 @@ pub mod optimization;
 pub mod report;
 pub mod timed;
 
-pub use input::{DraftSide, Member, Options, Placement, Prepared, Request, Track, TraitCount};
+pub use input::{
+    ConditionScope, DraftSide, InputContractField, Member, MissingPolicy, Options, Placement,
+    Prepared, Request, SideHistoryInput, Track, TraitCount, UnitBoostsInput, UnitHistoryInput,
+    OPENING_CONDITION_CONTRACT,
+};
 pub use s19sim::profile::{calibration, panel_changes, Ruleset};
 
 #[cfg(test)]

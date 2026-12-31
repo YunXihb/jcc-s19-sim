@@ -66,6 +66,35 @@ test('the board rotates enemy coordinates and ignores meters outside combat', ()
   assert(Vision.insideArena({ x: 1108, y: 489, width: 66 }, 1440, 810, { y: 19, scale: 0.921 }));
 });
 
+const hud = { scale: 1.026, y: 56 };
+const meter = (x, y, side = 'opponent') => ({ x, y, side, width: 64, slots: 0, fill: 0.95 });
+const group = (bars) => Vision.projectFormation(bars, 1440, hud, 1080);
+test('a short model between two aligned units gets a tentative same-row cell, on either scale', () => {
+  // Only HUD measurements, in detection order. The lower middle bar alone looks like C6.
+  const bars = [meter(464, 117), meter(622, 117), meter(547, 144), meter(704, 311, 'board'), meter(1070, 520, 'board')];
+  const expected = ['D7', 'D5', 'D6', 'A4', 'D7'];
+  assert.equal(Vision.project(bars[2], 1440, hud, 1080).at, 'C6');
+  const placed = group(bars);
+  assert.deepEqual(placed.map((p) => p.at), expected);
+  assert.deepEqual(placed.map((p) => p.uncertain), [false, false, true, false, false]);
+  assert.deepEqual(group([...bars].reverse()), [...placed].reverse());
+  const small = bars.map((b) => ({ ...b, x: b.x / 2, y: b.y / 2, width: b.width / 2 }));
+  assert.deepEqual(Vision.projectFormation(small, 720, { scale: 0.513, y: 28 }, 540), placed);
+});
+
+test('respect staggered rows, occupied cells, ambiguous or missing neighbors, and different sides', () => {
+  const left = meter(464, 117), right = meter(622, 117), mid = meter(547, 144);
+  for (const bars of [
+    [meter(573, 144), left, right], // horizontal offset to the next row
+    [meter(547, 163), left, right], // full vertical row separation
+    [mid, left], [mid, left, { ...right, side: 'board' }],
+    [mid, left, { ...right, fill: 0.15 }], [mid, left, right, meter(542, 117)],
+    [mid, left, right, { ...left }], [mid, left, right, { ...mid }],
+  ]) {
+    assert.equal(group(bars)[0].at, 'C6');
+  }
+});
+
 test('a lone, split, or out-of-order score is left unknown', () => {
   const votes = (...rows) => Vision.consensus(rows.map((damage) => ({ damage }))).values;
   assert.deepEqual(votes([250, 100]), [null, null]);
@@ -191,4 +220,16 @@ test('densify only a short settlement and keep results independent of score read
   assert.equal(results[0].outcome, 'board');
   assert.equal(results[0].end, 10000);
   assert.equal(await Vision.refineScores(frames, results, () => assert.fail('already stable')), 0);
+});
+
+test('in combat a unit can cross the middle, keeping its individual bar height through item changes', () => {
+  const point = (x, y, slots = 0) => Vision.boardPoint({ ...meter(x, y, 'board'), slots }, 1440, hud, 1080);
+  const anchor = Vision.barOffset(point(704, 311), 31);
+  assert.equal(Vision.combatCell(point(704, 311), anchor).cell, 31);
+  assert.equal(Vision.combatCell(point(661, 156), anchor).cell, 9);
+  assert.equal(Vision.combatCell(point(622, 111), anchor).cell, 2);
+  assert.equal(Vision.combatCell(point(622, 91, 1), anchor).cell, 2);
+  assert.equal(Vision.combatCell(point(44, 85), anchor), null);
+  const middle = point(547, 144);
+  assert.equal(Vision.combatCell(middle, Vision.barOffset(middle, 1)).cell, 1);
 });

@@ -5,7 +5,29 @@ const tabs = [
   ['lab', '方案对比', 'compare'],
   ['actual', '实战对照', 'target'],
 ];
+const iconPicker = IconPicker.attach(artLibrary, () => {
+  if (!modal.open) for (const img of modal.querySelectorAll('img.local-art')) img.remove();
+  if (!state.request) return;
+  // Only update views with art. Keep unsubmitted measurements and video nodes intact.
+  if (state.page === 'edit') updateEditor();
+  else if (state.page === 'replay') drawFrame();
+  else if (state.page === 'actual' && currentDuel() && $('#observed-grid .tokens')) {
+    delete $('#observed-grid .tokens').dataset.snapshot;
+    delete $('.round-roster').dataset.focus;
+    drawRound();
+  }
+});
+function showIconLibrary(files) {
+  if (state.page === 'replay') pause();
+  if (state.page === 'actual') {
+    pauseDuel();
+    evidence.node?.pause?.();
+  }
+  iconPicker.open(files);
+}
+actions.openIcons = () => showIconLibrary();
 function renderPage() {
+  if (state.page !== 'actual') pauseDuel();
   $('#nav').innerHTML = tabs
     .map(([id, label, symbol]) =>
       btn(
@@ -18,7 +40,11 @@ function renderPage() {
       )
     )
     .join('');
-  $('#tools').innerHTML = btn('files', '方案库', 'folder', 'btn plain') + tool('about', '推演说明', 'info');
+  const artCount = artLibrary.total();
+  $('#tools').innerHTML =
+    `<button type="button" class="btn plain art-tool" data-act="openIcons" aria-label="图标库" title="已内置 94 个棋子头像；可导入本地头像覆盖或装备、羁绊与强化图标">${icon('art')}<span data-art-status>${artCount ? '图标库 · ' + artCount : '图标库'}</span></button>` +
+    btn('files', '方案库', 'folder', 'btn plain') +
+    tool('about', '推演说明', 'info');
   const active =
     state.page === 'replay'
       ? state.report.opening.request
@@ -26,7 +52,10 @@ function renderPage() {
         ? state.metrics?.request
         : null;
   const shown = active || state.request;
-  $('#version').textContent = '· ' + profiles[shown.profile] + (shown.kennen_block ? ' · 减伤实验' : '');
+  $('#version').textContent =
+    '· ' +
+    (Object.hasOwn(profiles, shown.profile) ? profiles[shown.profile] : shown.profile) +
+    (shown.kennen_block ? ' · 减伤实验' : '');
   document.title = tabs.find((t) => t[0] === state.page)[1] + ' · AlphaJCC';
   if (state.page === 'edit') {
     main.innerHTML = editorPage();
@@ -36,6 +65,7 @@ function renderPage() {
   else renderActual();
 }
 async function go(page) {
+  pauseDuel();
   if (page !== 'actual') cancelScan();
   if (state.page === 'replay') pause();
   if (state.page === 'actual') evidence.node?.pause?.();
@@ -129,22 +159,19 @@ function importJson(text, name) {
     throw Error('无法解析 JSON，请检查逗号和引号');
   }
   if (!parsed || typeof parsed !== 'object') throw Error('请选择有效的阵容 JSON');
+  if (ReplayFile.looksLike(parsed)) return offerReplayFile(parsed, name.slice(0, 40));
   if (parsed.schema === 'jcc-vision/1') return importMeasurements(parsed);
   if (Array.isArray(parsed.cases)) return runCaseSet(parsed);
   if (parsed.actual && parsed.request) return importCase(parsed, name);
   const request = parsed.opening?.request ?? parsed.request ?? parsed;
   return loadFormation(request, name.slice(0, 40));
 }
-$('#json-file').addEventListener('change', async (e) => {
-  const f = e.target.files[0];
+async function readJsonFile(f) {
   if (!f) return;
-  try {
-    if (f.size > 24 * 1024 * 1024) throw Error('文件超出 24 MiB，请单独导入阵容');
-    await importJson(await f.text(), f.name.replace(/\.json$/i, ''));
-  } catch (err) {
-    fail(err);
-  }
-});
+  if (f.size > 24 * 1024 * 1024) throw Error('文件超出 24 MiB，请单独导入阵容');
+  return importJson(await f.text(), f.name.replace(/\.json$/i, ''));
+}
+$('#json-file').addEventListener('change', (e) => invoke(readJsonFile, e.target.files[0]));
 actions.about = () => {
   const active =
     state.page === 'actual'
@@ -162,7 +189,7 @@ actions.about = () => {
     <p>固定种子可重复一场战斗。设为基准后改动当前方案，可在相同种子下对比胜负变化。输出含护盾吸收，不含过量伤害。</p>
     <p>回放快捷键使用空格暂停，方向键逐帧。编辑时可用 ⌘ / Ctrl + Z 撤销，Esc 退出选格。</p>
     <h3>计算范围</h3>${assumptions.map((s) => `<p class="hint">${esc(s)}</p>`).join('')}
-    <p class="hint">v${esc(data.version)} · 每步 ${data.tick_ms} ms · 本地离线运行。媒体文件仅在浏览器内打开。</p>`,
+    <p class="hint">v${esc(active?.version ?? data.version)} · 每步 ${active?.tick_ms ?? data.tick_ms} ms · 本地离线运行。媒体文件仅在浏览器内打开。</p>`,
     btn('observations', '实战样本', 'film') + btn('audit', '数值校准', 'target', 'btn primary')
   );
 };
@@ -174,6 +201,47 @@ async function invoke(fn, ...args) {
     fail(err);
   }
 }
+// A single local clip can be opened from the editor, replay or a sample list.
+// Other dialogs may contain unsubmitted edits and must stay open.
+const dropHint = document.createElement('div');
+dropHint.className = 'media-drop-hint';
+function mediaDropBlocker() {
+  if (iconPicker.isOpen()) return '请将图标拖入图标库窗口';
+  if (state.busy || !state.request) return '工作台正忙，请稍后再拖入';
+  if (scan.job) return '正在扫描，请先停止扫描或等待结束';
+  if (modal.open && !$('#archive-input', modal)) return '请先关闭当前弹窗，再拖入录像或截图';
+  return '';
+}
+function showMediaDrop(active) {
+  if (!active || iconPicker.isOpen()) return dropHint.remove();
+  const parent = modal.open ? modal : document.body;
+  if (dropHint.parentNode === parent) return;
+  const blocked = mediaDropBlocker();
+  dropHint.innerHTML = `${icon('upload', 28)}<b>${blocked || '松开以打开录像、截图或战报'}</b>
+    <span>${blocked ? '当前内容会保留' : modal.open ? '多段同名样本可一起关联' : '支持战斗记录 JSON · 仅在本机读取'}</span>`;
+  parent.append(dropHint);
+}
+bindMediaDrop(window, showMediaDrop, (files) => {
+  if (iconPicker.isOpen()) return;
+  const blocked = mediaDropBlocker();
+  if (blocked) return fail(Error(blocked));
+  if (!files.length) return fail(Error('请直接拖入文件，不能拖入文件夹'));
+  if (!modal.open && files.length === 1 && /\.json$/i.test(files[0].name))
+    return invoke(readJsonFile, files[0]);
+  if (
+    !modal.open &&
+    ((files.length === 1 && /\.zip$/i.test(files[0].name)) ||
+      (files.length > 1 &&
+        files.every((f) => /\.(png|jpg|webp|jpeg)$/i.test(f.name) && artLibrary.lookup(f.name).length)))
+  ) {
+    return showIconLibrary(files);
+  }
+  if (files.length > 1) {
+    if (modal.open) return invoke(associateClips, files);
+    return fail(Error('一次打开一个文件。批量关联请先打开「实战样本」'));
+  }
+  return invoke(selectLocalMedia, files[0]);
+});
 document.addEventListener('click', (e) => {
   if (ignoreClick) return;
   const el = e.target.closest('[data-act]');
@@ -197,7 +265,15 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     return invoke(actions[g.dataset.act], g.dataset.value, g, e);
   }
-  if (state.page === 'edit') {
+  if (state.page === 'actual' && $('#round-seek') && !e.target.closest('button')) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      invoke(actions.toggleRound);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      invoke(actions.stepRound, e.key === 'ArrowLeft' ? '-1' : '1');
+    }
+  } else if (state.page === 'edit') {
     if (e.key === 'Escape') {
       state.arm = state.move = null;
       stopDrag();
@@ -246,7 +322,11 @@ async function init() {
   await commit(p.request, { name: p.name, cell: preferredCell(p.request), record: false, reset: true });
 }
 async function openLanding() {
-  if (location.hash === '#samples') {
+  if (location.hash === '#actual') {
+    await go('actual');
+  } else if (location.hash === '#duel') {
+    await actions.roundExample();
+  } else if (location.hash === '#samples') {
     await go('actual');
     actions.observations();
   } else if (location.hash === '#calibration') {

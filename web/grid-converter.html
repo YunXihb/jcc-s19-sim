@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>录像转网格动图 · AlphaJCC</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%3E%3Cpath%20fill%3D%22%230c6c5d%22%20d%3D%22M18%201%2033%209.5v17L18%2035%203%2026.5v-17z%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22m9%2024%208.6-16h1.2l8.5%2016h-4.9L18%2015.1%2013.6%2024z%22%2F%3E%3Cpath%20fill%3D%22%23efba72%22%20d%3D%22m18%2020%203.1%205.6h-6.2z%22%2F%3E%3C%2Fsvg%3E"
+    />
+    <style>
+      /*__THEME__*/
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="symbols">
+      <symbol id="open" viewBox="0 0 24 24">
+        <path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M12 15V4m-6 6 6-6 6 6" />
+      </symbol>
+      <symbol id="save" viewBox="0 0 24 24">
+        <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 4v11m-6-6 6 6 6-6" />
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <rect x="4" y="10" width="16" height="11" rx="3" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+      </symbol>
+      <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5v14l12-7Z" /></symbol>
+      <symbol id="stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12" /></symbol>
+      <symbol id="step" viewBox="0 0 24 24"><path d="M6 5v14l10-7Z M19 5v14" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+    </svg>
+    <header>
+      <div class="shell mast">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="currentColor" d="M18 1 33 9.5v17L18 35 3 26.5v-17Z" />
+            <path fill="white" d="m9 25 9-18 9 18h-5l-4-9-4 9Z" />
+            <path fill="#e5b66f" d="m18 20 3 6h-6Z" /></svg
+          >AlphaJCC
+        </div>
+        <span class="divider"></span><span class="section">录像转动图</span>
+        <span class="private"
+          ><svg><use href="#lock" /></svg>仅在本机处理</span
+        >
+        <button type="button" id="art-open" title="导入本地头像和其他图标">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m4 18 6-5 3 2 4-5 4 5" /></svg
+          ><span data-art-status>图标库</span>
+        </button>
+      </div>
+    </header>
+    <input id="file" type="file" hidden accept="video/*,.mp4,.webm,.mov,.m4v,.mkv,.json" />
+    <input id="portrait" type="file" hidden accept="image/png,image/jpeg,image/webp" />
+    <main class="shell">
+      <div role="alert" id="error" hidden></div>
+      <section id="home">
+        <div class="landing">
+          <h1>把录像转成二维网格动图</h1>
+          <p>自动查找对战回合，在 7 × 8 的六角棋盘上回放走位和血量变化。</p>
+          <button type="button" class="drop" id="choose">
+            <svg class="illustration" viewBox="0 0 268 100" aria-hidden="true">
+              <rect
+                x="7"
+                y="19"
+                width="90"
+                height="62"
+                rx="9"
+                fill="#fff"
+                stroke="#58998d"
+                stroke-width="2"
+              />
+              <path d="M9 30h86M9 70h86" stroke="#cadfd8" stroke-width="2" />
+              <path d="M21 25h65M21 75h65" stroke="#a0c4ba" stroke-width="3.5" stroke-dasharray="7 7" />
+              <path d="M45 38v24l20-12z" fill="#0b7160" />
+              <path
+                d="M113 50h33m-8-8 8 8-8 8"
+                fill="none"
+                stroke="#77a199"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <g fill="#e1f0e9" stroke="#98c5b7" stroke-width="1.5" stroke-linejoin="round">
+                <path d="m185 4 13 7.5v15L185 34l-13-7.5v-15Z" />
+                <path d="m215 4 13 7.5v15L215 34l-13-7.5v-15Z" fill="#c95b3d" stroke="#c95b3d" />
+                <path d="m245 4 13 7.5v15L245 34l-13-7.5v-15Z" />
+                <path d="m170 30 13 7.5v15L170 60l-13-7.5v-15Z" />
+                <path d="m200 30 13 7.5v15L200 60l-13-7.5v-15Z" />
+                <path d="m230 30 13 7.5v15L230 60l-13-7.5v-15Z" />
+                <path d="m185 56 13 7.5v15L185 86l-13-7.5v-15Z" fill="#0b7160" stroke="#0b7160" />
+                <path d="m215 56 13 7.5v15L215 86l-13-7.5v-15Z" />
+                <path d="m245 56 13 7.5v15L245 86l-13-7.5v-15Z" fill="#0b7160" stroke="#0b7160" />
+              </g>
+            </svg>
+            <strong>拖入一段金铲铲对局录像</strong>
+            <span class="muted">建议使用能看清双方血条的横屏 MP4 或 WebM</span>
+            <span class="primary button"
+              ><svg><use href="#open" /></svg>选择本地录像</span
+            >
+          </button>
+          <div class="examples">
+            <button type="button" class="link" id="test-clip" hidden>
+              <svg><use href="#start" /></svg>试转头像与双条测试片
+            </button>
+            <button type="button" class="link" id="example">
+              <svg><use href="#start" /></svg>播放 2-1 数值示例
+            </button>
+          </div>
+          <span class="muted note">支持实战数据 JSON，已内置 94 个棋子头像，也可从右上角「图标库」覆盖或导入本地图片。</span>
+        </div>
+      </section>
+      <section id="studio" hidden>
+        <div class="player">
+          <canvas
+            id="board"
+            width="760"
+            height="784"
+            aria-label="录像还原的二维六角棋盘，点击播放或暂停"
+          ></canvas>
+          <div class="playbar">
+            <input type="range" id="seek" min="0" max="1" value="0" step="1" aria-label="回放进度" />
+            <div class="controls">
+              <button id="prev" aria-label="上一采样帧" title="上一采样帧（←）">
+                <svg><use href="#step" /></svg>
+              </button>
+              <button id="play" class="primary" aria-label="播放" title="播放或暂停（空格）">
+                <svg><use id="play-icon" href="#start" /></svg>
+              </button>
+              <button id="next" aria-label="下一采样帧" title="下一采样帧（→）">
+                <svg><use href="#step" /></svg>
+              </button>
+              <output id="clock" for="seek"></output>
+              <select id="speed" aria-label="预览倍速">
+                <option value=".5">0.5×</option>
+                <option selected value="1">1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <aside>
+          <div class="file-row">
+            <span id="kind"></span
+            ><button type="button" class="link" id="replace">
+              <svg><use href="#open" /></svg>换录像</button
+            ><button type="button" id="remove" title="移除并返回" aria-label="移除并返回">
+              <svg><use href="#close" /></svg>
+            </button>
+          </div>
+          <h2 id="source"></h2>
+          <label for="segment" id="segment-label" hidden>选择回合</label>
+          <select id="segment" aria-label="选择回合" hidden></select>
+          <p id="range" class="muted"></p>
+          <div class="mode">
+            <label><input id="smooth" type="checkbox" checked />平滑移动</label>
+            <label><input id="faces" type="checkbox" checked />显示头像</label>
+            <span class="muted" id="samples"></span>
+          </div>
+          <button id="export" class="primary">
+            <svg><use href="#save" /></svg>下载 GIF 动图
+          </button>
+          <div id="done" role="status" hidden><span id="size"></span><a id="again" download>再次保存</a></div>
+          <div class="readings">
+            <div class="tablehead">
+              <h3>当前画面</h3>
+              <span id="original" class="muted"></span>
+            </div>
+            <div class="unit unit-title">
+              <span>头像</span><span>棋子</span><span>位置</span><span>生命</span><span>法力</span>
+            </div>
+            <div id="units"></div>
+            <button type="button" id="art-bind" class="link"></button>
+            <p class="muted" id="hint"></p>
+            <button class="link" id="json">
+              <svg><use href="#save" /></svg>保存逐帧数据
+            </button>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <dialog id="cast" class="art-panel" aria-labelledby="cast-title">
+      <div class="art-head">
+        <h2 id="cast-title">校对棋子</h2>
+        <button type="button" data-ui="close" id="cast-close" aria-label="关闭校对">×</button>
+      </div>
+      <p id="cast-current"></p>
+      <div class="art-search">
+        <input type="search" id="cast-filter" placeholder="输入棋子名或国服 ID" aria-label="搜索棋子" />
+      </div>
+      <div class="art-list" id="cast-options"></div>
+      <div class="art-foot">
+        <button type="button" id="cast-unknown">标为未知</button
+        ><button type="button" id="cast-reset">恢复原识别与头像</button>
+      </div>
+    </dialog>
+    <div id="drag" hidden>松开即可读取录像或轨迹文件</div>
+    <div id="busy" hidden>
+      <section class="progress" role="status">
+        <strong id="progress-title"></strong><progress id="progress"></progress>
+        <div><span id="percent" class="muted"></span><button id="cancel" class="link">取消</button></div>
+      </section>
+    </div>
+    <script type="module">
+      const gridCatalog=/*__CATALOG__*/;
+      const bundledPortraits=/*__PORTRAITS__*/;
+      /*__MODULES__*/
+    </script>
+  </body>
+</html>
