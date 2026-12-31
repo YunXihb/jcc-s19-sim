@@ -137,6 +137,6 @@ node tools/check_recordings.mjs
 python3 tools/compare_calibration.py > out/calibration-check.json
 ```
 
-可选的 `python3 tools/catalog.py --check` 会联网核对[腾讯图鉴](https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.4-S20/chess.js)。已有同一版原始文件时，使用 `--source-dir 路径 --check` 离线核对，目录需要包含 `chess.js`、`job.js`、`race.js` 和 `equip.js`。省略 `--check` 会重建两份数值文件。更换版本需重新核实形态编号和技能分支。
+可选的 `python3 tools/catalog.py --check` 会联网核对[腾讯图鉴](https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.4-S20/chess.js)。已有同一版原始文件时，使用 `--source-dir 路径 --check` 离线核对，目录需要包含 `chess.js`、`job.js`、`race.js` 和 `equip.js`。省略 `--check` 会重建两份数值文件。更换版本需重新核实形态编号和技能分支。 新补丁先用 [版本差异核对工具](docs/19.2e版本核对.md)，不会自动覆盖历史规则。
 
 上游出处及许可见 [UPSTREAM.md](crates/s19-core/UPSTREAM.md) 和 [Apache-2.0](crates/s19-core/LICENSE)。本仓库未引入原版角色美术、音频或客户端文件。
