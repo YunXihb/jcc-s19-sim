@@ -1,0 +1,378 @@
+{
+  "schema": "jcc-splits/1",
+  "policy": {
+    "adr": "ADR-003",
+    "unit_of_independence": "match_id",
+    "debug_matches_target": 10,
+    "blind_matches_target": 20,
+    "blind_requires_patch_confidence": "verified",
+    "blind_allows_retrospective": false,
+    "blind_allows_timed_items": false,
+    "model_status": "experimental",
+    "note": "已有 5 场公开录播均在冻结流程建立前已查看结局与结算，全部归入回顾材料（debug 或 recognition_holdout / post_match_review），当前盲测池为 0 局 0 回合。"
+  },
+  "matches": [
+    {
+      "match_id": "cola12",
+      "source_id": "cola12",
+      "label": "可乐 · 12 月 12 日",
+      "url": "https://www.bilibili.com/video/BV19NywzXET1/",
+      "patch_id": "unknown-dec2025",
+      "patch_confidence": "low",
+      "patch_note": "公开录播日期不能证明客户端采用了固定快照 19.19.4-S20。",
+      "prediction_split": "debug",
+      "retrospective": true,
+      "clips": [
+        {
+          "clip": "A",
+          "file": "cola-A.mp4",
+          "purpose": "debug",
+          "note": "含 2-1 回顾开局案例（case 0）与识别开发片段。"
+        },
+        {
+          "clip": "B",
+          "file": "cola-B.mp4",
+          "purpose": "debug",
+          "note": "与 A 属于同一场原始对局，不可拆到其他分组。"
+        }
+      ],
+      "rounds": [
+        {
+          "clip": "A",
+          "stage": "2-1",
+          "purpose": "debug",
+          "reconstructed": true,
+          "has_post_match_info": false,
+          "case_ref": "examples/observed-set.json#cases/0",
+          "note": "按开战可见装备复原的回顾开局；敌方凯隐后续穿装仅做敏感性试算，不冒充盲测。"
+        },
+        {
+          "clip": "A",
+          "stage": "2-2",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "对手装备待核对，仅用于识别开发。"
+        },
+        {
+          "clip": "B",
+          "stage": "2-3",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "开局切至其他棋盘，未复原阵容。"
+        },
+        {
+          "clip": "B",
+          "stage": "2-5",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "开局装备与条件待核对，未复原阵容。"
+        },
+        {
+          "clip": "B",
+          "stage": "2-6",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "开局装备与条件待核对，未复原阵容。"
+        }
+      ]
+    },
+    {
+      "match_id": "cola21",
+      "source_id": "cola21",
+      "label": "可乐 · 12 月 21 日",
+      "url": "https://www.bilibili.com/video/BV155UZzfExf/",
+      "patch_id": "unknown-dec2025",
+      "patch_confidence": "low",
+      "patch_note": "公开录播日期不能证明客户端采用了固定快照 19.19.4-S20。",
+      "prediction_split": "debug",
+      "retrospective": true,
+      "clips": [
+        {
+          "clip": "V",
+          "file": "cola-V.mp4",
+          "purpose": "debug",
+          "note": "菜单遮挡阶段号的识别开发片段。"
+        }
+      ],
+      "rounds": [
+        {
+          "clip": "V",
+          "stage": "2-1",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "菜单遮挡，回合号人工推断，未复原阵容。"
+        },
+        {
+          "clip": "V",
+          "stage": "2-2",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "切换棋盘，回合号人工推断，未复原阵容。"
+        }
+      ]
+    },
+    {
+      "match_id": "xppp18",
+      "source_id": "xppp18",
+      "label": "xppp · 12 月 18 日",
+      "url": "https://www.bilibili.com/video/BV1uzUaz2EpA/",
+      "patch_id": "unknown-dec2025",
+      "patch_confidence": "low",
+      "patch_note": "公开录播日期不能证明客户端采用了固定快照 19.19.4-S20。",
+      "prediction_split": "debug",
+      "retrospective": true,
+      "clips": [
+        {
+          "clip": "X",
+          "file": "xppp-X.mp4",
+          "purpose": "debug",
+          "note": "含 2-1 回顾案例（case 1）；末尾与 Y 重叠部分只计一次。"
+        },
+        {
+          "clip": "Y",
+          "file": "xppp-Y.mp4",
+          "purpose": "debug",
+          "note": "含 2-2、2-3 回顾案例（case 2、case 3），与 X/Z/L 同属一场原始对局。"
+        },
+        {
+          "clip": "Z",
+          "file": "xppp-Z.mp4",
+          "purpose": "debug",
+          "note": "同局中段识别开发片段。"
+        },
+        {
+          "clip": "L",
+          "file": "xppp-L.mp4",
+          "purpose": "debug",
+          "note": "同局后期识别开发片段。"
+        }
+      ],
+      "rounds": [
+        {
+          "clip": "X",
+          "stage": "2-1",
+          "purpose": "debug",
+          "reconstructed": true,
+          "has_post_match_info": false,
+          "case_ref": "examples/observed-set.json#cases/1",
+          "note": "1v4 回顾开局，结尾遮挡，对手按外观和血条估计。"
+        },
+        {
+          "clip": "Y",
+          "stage": "2-2",
+          "purpose": "debug",
+          "reconstructed": true,
+          "has_post_match_info": false,
+          "case_ref": "examples/observed-set.json#cases/2",
+          "note": "1v1 回顾开局，结尾遮挡，首攻仅单一可选目标。"
+        },
+        {
+          "clip": "Y",
+          "stage": "2-3",
+          "purpose": "debug",
+          "reconstructed": true,
+          "has_post_match_info": false,
+          "case_ref": "examples/observed-set.json#cases/3",
+          "note": "回顾开局，敌方前排暂按加里奥且站位有偏差。"
+        },
+        {
+          "clip": "Y",
+          "stage": "2-5",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "部分格位与装备待核对。"
+        },
+        {
+          "clip": "Z",
+          "stage": "2-6",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "画面遮挡，无法确认胜负与结算。"
+        },
+        {
+          "clip": "Z",
+          "stage": "3-1",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "双方格位待核对。"
+        },
+        {
+          "clip": "Z",
+          "stage": "3-2",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "双方格位待核对。"
+        },
+        {
+          "clip": "L",
+          "stage": "4-2",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "开战被商店遮挡，按部署倒计时估算起点。"
+        },
+        {
+          "clip": "L",
+          "stage": "4-3",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "勉强辨认双方前排，远程与强化待核对。"
+        }
+      ]
+    },
+    {
+      "match_id": "mumu19",
+      "source_id": "mumu19",
+      "label": "木木ney · 12 月 19 日",
+      "url": "https://www.bilibili.com/video/BV1EUU5z2Edd/",
+      "patch_id": "unknown-dec2025",
+      "patch_confidence": "low",
+      "patch_note": "公开录播日期不能证明客户端采用了固定快照 19.19.4-S20。",
+      "prediction_split": "debug",
+      "retrospective": true,
+      "clips": [
+        {
+          "clip": "T",
+          "file": "mumu-T.mp4",
+          "purpose": "negative_control",
+          "note": "等待大厅负样本，仅检验识别误报，不计独立对战回合。"
+        },
+        {
+          "clip": "M",
+          "file": "mumu-M.mp4",
+          "purpose": "debug",
+          "note": "同局识别开发与结算面板补帧片段。"
+        }
+      ],
+      "rounds": [
+        {
+          "clip": "M",
+          "stage": "2-2",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "短暂打开结算面板，双方装备待核对。"
+        },
+        {
+          "clip": "M",
+          "stage": "2-3",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "装备与场外加成待核对。"
+        },
+        {
+          "clip": "M",
+          "stage": "2-5",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "结算短暂可见，已加密取帧复核。"
+        },
+        {
+          "clip": "M",
+          "stage": "2-6",
+          "purpose": "debug",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "左侧平台血条不参与胜负，未见伤害表。"
+        }
+      ]
+    },
+    {
+      "match_id": "cola06",
+      "source_id": "cola06",
+      "label": "可乐 · 12 月 6 日",
+      "url": "https://www.bilibili.com/video/BV1d6CTzgExe/",
+      "patch_id": "unknown-dec2025",
+      "patch_confidence": "low",
+      "patch_note": "公开录播日期不能证明客户端采用了固定快照 19.19.4-S20；且与 cola12/cola21 同主播。",
+      "prediction_split": "recognition_holdout",
+      "retrospective": true,
+      "clips": [
+        {
+          "clip": "H",
+          "file": "cola-H.mp4",
+          "purpose": "recognition_holdout",
+          "note": "视频识别留出片段；其中 2-1 含录像中途穿装，单列为事后复盘，不属于战斗盲测。"
+        },
+        {
+          "clip": "I",
+          "file": "cola-I.mp4",
+          "purpose": "recognition_holdout",
+          "note": "与 H 同属一场原始对局的视频识别留出片段，未复原阵容。"
+        }
+      ],
+      "rounds": [
+        {
+          "clip": "H",
+          "stage": "2-1",
+          "purpose": "post_match_review",
+          "reconstructed": true,
+          "has_post_match_info": true,
+          "case_ref": "examples/observed-timed.json",
+          "note": "凯南反例事后复盘：含录像 1.5s 反曲弓与 12.5s 负极斗篷中途穿装，严禁计入盲测。"
+        },
+        {
+          "clip": "H",
+          "stage": "2-2",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，切换视角，未见完整结算。"
+        },
+        {
+          "clip": "H",
+          "stage": "2-3",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，结算面板未展开。"
+        },
+        {
+          "clip": "I",
+          "stage": "4-1",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，后排与强化待核对。"
+        },
+        {
+          "clip": "I",
+          "stage": "4-2",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，多件成装待核对。"
+        },
+        {
+          "clip": "I",
+          "stage": "4-3",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，换位与额外加成待核对。"
+        },
+        {
+          "clip": "I",
+          "stage": "4-5",
+          "purpose": "recognition_holdout",
+          "reconstructed": false,
+          "has_post_match_info": false,
+          "note": "识别留出回合，开局高费用棋子与装备待核对。"
+        }
+      ]
+    }
+  ]
+}

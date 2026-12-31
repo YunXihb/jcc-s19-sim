@@ -268,21 +268,26 @@ function renderActual() {
   const scheduled = sides.some((s) => opening[s].some((p) => p.timed_items?.length));
   $('#version').textContent = '· ' + profiles[opening.profile] + (opening.kennen_block ? ' · 减伤实验' : '');
   const rows = state.cases;
+  const manual = frozen || (evidence.node && !videoSource()) || scan.source === 'file' || (clip && !scan.report);
   main.innerHTML = `<div class="heading"><div><h1>实战对照</h1>
-      <small>本机识别录像和截图，校对开局后锁定预测。实测结果单独确认。</small></div>
-    <div class="row gap8 wrap">${btn('observations', '实战样本', 'film', 'btn soft')}${btn('localLabels', '识别记录', 'target', 'btn plain')}${btn('import', '导入记录', 'upload')}${btn('caseList', '记录库 ' + rows.length, 'folder')}</div></div>
+      <small>同步对照录像和首帧预测。文件仅在本机读取。</small></div>
+    <div class="row gap8 wrap">${btn('observations', '实战样本', 'film', 'btn plain')}${btn('media', '打开本地文件', 'folder')}</div></div>
+    <input id="media" type="file" accept="video/*,image/*" hidden data-change="media">
+    <div id="round-studio"></div>
+    <details id="manual-case" ${manual ? 'open' : ''}>
+    <summary>${frozen?.replay ? '本次回放与实战对照' : '手动校对与更多工具'}</summary>
+    <div class="row gap8 wrap manual-tools">${btn('localLabels', '识别记录', 'target', 'btn plain')}${btn('import', '导入记录', 'upload')}${btn('caseList', '记录库 ' + rows.length, 'folder')}</div>
     <div class="validation">
       <section class="panel recording">
-        <div class="row spread gap8"><h3>${clip ? esc(frozen.label) : '对局素材'}</h3><div class="row gap8">
-          ${evidence.node ? tool('releaseMedia', '移除素材', 'close') : ''}${btn('media', '打开本地文件', 'folder')}</div></div>
-        <input id="media" type="file" accept="video/*,image/*" hidden data-change="media">
+        <div class="row spread gap8"><h3>${clip && (!evidence.node || evidence.name === clip.file) ? esc(frozen.label) : '对局素材'}</h3><div class="row gap8">
+          ${evidence.node ? tool('releaseMedia', '移除素材', 'close') : ''}${btn('media', '选择素材', 'folder')}</div></div>
         <div id="media-host">${
           evidence.node
             ? ''
             : frozen
-              ? `<button class="media-compact" ${act('media')}>${icon('film', 22)}<span>${clip ? '选择 <b>' + esc(clip.file) + '</b> 后可并排回放' : '选择录像或截图，核对实测数据'}</span></button>`
-              : `<button class="media-empty" ${act('media')}>${icon('film', 36)}<b>打开录像或截图</b>
-          <span>也可以只录入实测数值</span></button>`
+              ? `<button class="media-compact" ${act('media')}>${icon('film', 22)}<span>${clip ? '拖入或选择 <b>' + esc(clip.file) + '</b> 后可并排回放' : '拖入或选择录像、截图，核对实测数据'}</span></button>`
+              : `<button class="media-empty" ${act('media')}>${icon('upload', 32)}<b>拖入录像或截图</b>
+          <span>或点击选择本地文件</span></button>`
         }</div>
         <div id="marks"></div>
         <div id="measurements"></div>
@@ -297,7 +302,9 @@ function renderActual() {
         </div>
         ${
           frozen
-            ? `<div class="row spread preflight"><span>${frozen.batch.runs} 局 · 我方模拟胜率</span><b>${pct(frozen.batch.board_win_rate)}</b></div>`
+            ? frozen.replay
+              ? `<div class="row spread preflight wrap"><span>单局模拟 · 种子 ${frozen.replay.seed}</span><b>${outcomes[frozen.replay.outcome]} · ${secs(frozen.replay.duration_ms)}</b></div>`
+              : `<div class="row spread preflight"><span>${frozen.batch.runs} 局 · 我方模拟胜率</span><b>${pct(frozen.batch.board_win_rate)}</b></div>`
             : `<div class="row gap12 freeze-row">${runCount('actual-runs')}${btn('freeze', '固定当前阵容并推演', 'pin', 'btn primary')}</div>`
         }
         <h3>2 · 实测结果</h3>
@@ -315,8 +322,9 @@ function renderActual() {
             : '<p class="hint">固定阵容后再填胜负，可选填时长、首攻目标、首次施法和有效伤害。结算结果不会参与预测。</p>'
         }
       </section>
-    </div>`;
+    </div></details>`;
   if (evidence.node) $('#media-host').replaceChildren(evidence.node);
+  renderRoundView();
   drawMarks();
   drawMeasurements();
   drawObservation();
@@ -345,39 +353,35 @@ actions.releaseMedia = () => {
   release();
   renderActual();
 };
-changes.media = async (el) => {
+changes.media = (el) => {
   const file = el.files[0];
-  if (!file) return;
-  const recording = state.metrics?.recording;
-  if (recording && file.name === data.observations.clips[recording.clip].file) {
-    openLocalMedia(file, true);
-    await locateObservation(recording, false);
-  } else openLocalMedia(file);
+  el.value = '';
+  if (file) return selectLocalMedia(file);
 };
-function openLocalMedia(file, fromArchive = false) {
-  if (!file) return;
-  const video = file.type.startsWith('video/') || (fromArchive && file.name.endsWith('.mp4'));
-  if (!video && !file.type.startsWith('image/')) throw Error('请选择浏览器支持的视频或图片');
-  const imported = scan.source === 'file' && file.name === scan.report.file ? scan.report : null;
+async function selectLocalMedia(file) {
+  if (scan.job) throw Error('请先停止扫描或等待结束');
+  const auto = await task(async () => {
+    const recording = state.metrics?.recording;
+    const clip = recording && data.observations.clips[recording.clip];
+    const match = clip?.file === file.name;
+    await openLocalMedia(file, match ? clip : null);
+    if (match) await locateObservation(recording, false);
+    else if (videoSource() && !scan.report && evidence.node.duration >= 4) return evidence.node;
+    else $('#media-host').scrollIntoView({ block: 'nearest' });
+  });
+  if (auto && auto === evidence.node) await scanVideo(0, Math.min(auto.duration, 3600), 2);
+}
+async function openLocalMedia(file, clip) {
+  const candidate = await prepareLocalMedia(file, clip, mediaReady);
+  const imported = scan.source === 'file' && file.name === scan.report?.file ? scan.report : null;
+  if (modal.open) modal.close();
   release();
   if (imported) Object.assign(scan, { report: imported, source: 'file' });
-  if (!fromArchive && state.metrics && evidence.source)
-    notify('当前预测和实测记录已保留。核对新回合时可替换实测记录');
-  const node = document.createElement(video ? 'video' : 'img');
-  node.addEventListener('error', () => {
-    if (evidence.node === node) notify('浏览器无法读取此格式，可换用 MP4 或截图', true);
-  });
-  if (video) {
-    node.controls = true;
-    node.preload = 'auto';
-    node.playsInline = true;
-    node.muted = true;
-  } else node.alt = '导入的实战截图';
-  evidence.url = URL.createObjectURL(file);
-  evidence.node = node;
-  node.src = evidence.url;
-  evidence.name = file.name;
-  renderActual();
+  if (!clip && state.metrics && evidence.source)
+    notify('已打开新素材。当前预测和实测记录仍保留，请核对是否为同一回合');
+  Object.assign(evidence, candidate);
+  await go('actual');
+  if (clip && $('#manual-case')) $('#manual-case').open = true;
 }
 function offset() {
   const node = evidence.node;

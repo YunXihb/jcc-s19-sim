@@ -6,6 +6,7 @@ use crate::{
     report::{outcome, Outcome, STEP_MS},
     Prepared, Request,
 };
+use s19sim::combat::Gear;
 use serde::{Deserialize, Serialize};
 use std::{cmp::Reverse, collections::BTreeSet};
 
@@ -254,11 +255,20 @@ impl Search<'_> {
                     if j <= i || self.locked[j] {
                         continue;
                     }
-                    let members = &self.base.teams[0].members;
-                    if members[i].id == members[j].id
+                    let team = &self.base.teams[0];
+                    let members = &team.members;
+                    // A protected actor has its own objective, and duplicate
+                    // glove holders draw separate loadouts keyed by actor order.
+                    let protected = self.settings.protect.is_some_and(|p| p == i || p == j);
+                    let random_gear =
+                        matches!(team.gear[i].as_slice(), [Gear::Thief | Gear::RadiantThief]);
+                    if !protected
+                        && !random_gear
+                        && members[i].id == members[j].id
                         && members[i].star == members[j].star
                         && members[i].items == members[j].items
                         && members[i].timed_items == members[j].timed_items
+                        && team.unit_histories[i] == team.unit_histories[j]
                     {
                         continue;
                     }

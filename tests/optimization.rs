@@ -148,3 +148,107 @@ fn balanced_beam_freezes_order_before_testing_new_seeds() {
         && top.paired_p <= 0.05;
     assert_eq!(result.recommended, qualifies.then_some(0));
 }
+
+#[test]
+fn swaps_with_distinct_random_loadouts_are_not_equivalent() {
+    let base: Request = serde_json::from_value(json!({
+        "seed": 4,
+        "board": [
+            {"hero":"盖伦","at":"A3","items":[2044]},
+            {"hero":"盖伦","at":"D6","items":[2044]}
+        ],
+        "opponent":[{"hero":"烬","at":"A5","star":3}]
+    }))
+    .unwrap();
+    let exchange = |request: &Request| {
+        let mut swapped = request.clone();
+        swapped.board[0].at = request.board[1].at.clone();
+        swapped.board[1].at = request.board[0].at.clone();
+        swapped
+    };
+    let original = base.prepare().unwrap();
+    let swapped = exchange(&base).prepare().unwrap();
+    assert_eq!(original.sample(1).unwrap().totals.opponent_wins, 1);
+    assert_eq!(swapped.sample(1).unwrap().totals.board_wins, 1);
+    assert_eq!(original.optimize(&quick()).unwrap().unique_candidates, 53);
+
+    let mut radiant = base;
+    for m in &mut radiant.board {
+        m.items = serde_json::from_value(json!(["光明版秘法手套"])).unwrap();
+    }
+    assert_eq!(
+        radiant
+            .prepare()
+            .unwrap()
+            .optimize(&quick())
+            .unwrap()
+            .unique_candidates,
+        53
+    );
+}
+
+#[test]
+fn swaps_involving_the_protected_actor_are_not_equivalent() {
+    let base: Request = serde_json::from_value(json!({
+        "seed":0,
+        "board":[{"hero":"阿狸","at":"A3"},{"hero":"阿狸","at":"D6"}],
+        "opponent":[{"hero":"布隆","at":"A5","star":3}]
+    }))
+    .unwrap();
+    let mut swapped = base.clone();
+    swapped.board[0].at = base.board[1].at.clone();
+    swapped.board[1].at = base.board[0].at.clone();
+    let original = base.prepare().unwrap();
+    let after = swapped.prepare().unwrap();
+    assert_eq!(original.sample(1).unwrap().totals.actors[0].survived, 0);
+    assert_eq!(after.sample(1).unwrap().totals.actors[0].survived, 1);
+    assert_eq!(original.optimize(&quick()).unwrap().unique_candidates, 52);
+    for protect in [0, 1] {
+        let settings = Settings {
+            protect: Some(protect),
+            ..quick()
+        };
+        assert_eq!(original.optimize(&settings).unwrap().unique_candidates, 53);
+    }
+}
+
+#[test]
+fn different_unit_histories_keep_the_direct_swap_in_the_search() {
+    let mut request: Request = serde_json::from_value(json!({
+        "seed": 4,
+        "board":[
+            {"hero":"阿狸","at":"A3","history":{"boosts":{"health":400}}},
+            {"hero":"阿狸","at":"D6"}
+        ],
+        "opponent":[{"hero":4552,"at":"A5","star":3}]
+    }))
+    .unwrap();
+    let mut swapped = request.clone();
+    swapped.board[0].at = request.board[1].at.clone();
+    swapped.board[1].at = request.board[0].at.clone();
+    let original = request.prepare().unwrap();
+    let after = swapped.prepare().unwrap();
+    assert_eq!(original.sample(16).unwrap().totals.board_wins, 0);
+    assert_eq!(after.sample(16).unwrap().totals.board_wins, 15);
+    let result = original.optimize(&quick()).unwrap();
+    assert_eq!(result.unique_candidates, 53);
+    assert_eq!(result.validation_seed, 24);
+    request.seed = result.validation_seed;
+    swapped.seed = result.validation_seed;
+    let wins = |r: &Request| {
+        r.prepare()
+            .unwrap()
+            .sample(result.budget.validation_runs)
+            .unwrap()
+            .totals
+            .board_wins
+    };
+    assert_eq!((wins(&request), wins(&swapped)), (0, 36));
+    // Identical histories restore the ordinary duplicate pruning rule.
+    request.board[1].history = request.board[0].history.clone();
+    for profile in [Ruleset::Jcc, Ruleset::Tft] {
+        request.profile = profile;
+        let plan = request.prepare().unwrap().optimize(&quick()).unwrap();
+        assert_eq!(plan.unique_candidates, 52);
+    }
+}

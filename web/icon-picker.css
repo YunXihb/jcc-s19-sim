@@ -1,0 +1,233 @@
+/* Shared local library dialog. Scoped for both the converter and studio. */
+dialog.art-panel {
+  --art-green: #096b58;
+  color: #203531;
+  padding: 20px 22px;
+  border: 1px solid #dce6df;
+  border-radius: 16px;
+  background: #fff;
+  width: min(630px, 94vw);
+  box-shadow: 0 16px 70px #17342d30;
+  font-size: 14px;
+  line-height: 1.5;
+}
+dialog.art-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 92dvh;
+  overflow: auto;
+}
+.art-panel::backdrop {
+  background: #102b2357;
+}
+.art-panel h2 {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0;
+}
+.art-panel p {
+  font-size: 14px;
+  color: #51645f;
+  margin: 0;
+}
+.art-head,
+.art-upload,
+.art-tabs,
+.art-search,
+.art-foot,
+.art-cell,
+.art-panel label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.art-head,
+.art-foot,
+.art-search {
+  justify-content: space-between;
+}
+.art-panel button {
+  border: 1px solid #d6e3db;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 560;
+  color: var(--art-green);
+  min-height: 36px;
+  padding: 6px 13px;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.art-panel button:hover {
+  background: #edf6f1;
+}
+.art-panel [data-ui='close'] {
+  border: 0;
+  min-height: 30px;
+  height: 30px;
+  font-size: 22px;
+  color: #627570;
+  padding: 0 7px;
+}
+.art-panel [data-ui='folder'] {
+  background: var(--art-green);
+  color: white;
+  border-color: var(--art-green);
+}
+.art-panel [data-ui='clear'] {
+  color: #ae4929;
+  background: none;
+  border: none;
+  padding: 4px;
+  white-space: nowrap;
+}
+.art-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.art-message {
+  font-size: 13px;
+  color: #4f675e;
+  background: #f2f6f3;
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.art-message.art-warn {
+  background: #fff3e6;
+  color: #8c4a21;
+}
+.art-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  border-bottom: 1px solid #dde7e0;
+}
+.art-tabs button {
+  font-size: 13px;
+  border: 0;
+  border-radius: 0;
+  padding: 5px 2px;
+  color: #627570;
+  white-space: nowrap;
+}
+.art-tabs button[aria-pressed='true'] {
+  color: var(--art-green);
+  box-shadow: inset 0 -2px var(--art-green);
+  font-weight: 700;
+}
+.art-search input[type='search'] {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #dce6e0;
+  background: #fafcfb;
+  color: inherit;
+  border-radius: 8px;
+}
+.art-panel label {
+  font-size: 13px;
+  gap: 5px;
+  cursor: pointer;
+}
+.art-panel input[type='checkbox'] {
+  height: 15px;
+  width: 15px;
+  margin: 0;
+  accent-color: var(--art-green);
+}
+.art-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  overflow: auto;
+  align-content: start;
+  height: 256px;
+  min-height: 110px;
+  font-size: 13px;
+  color: #61736f;
+}
+.art-cell {
+  gap: 7px;
+  min-width: 0;
+  padding: 5px;
+  background: #f7f9f7;
+  border-radius: 8px;
+}
+.art-cell span {
+  display: grid;
+  place-items: center;
+  background: #e5eee9;
+  border-radius: 6px;
+  flex: 0 0 34px;
+  height: 34px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.art-cell img {
+  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+.art-cell div {
+  min-width: 0;
+}
+.art-cell b,
+.art-cell small {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.art-cell b {
+  font-size: 13px;
+  color: #203531;
+}
+.art-cell small {
+  font-size: 11px;
+}
+.art-foot {
+  border-top: 1px solid #dce6e0;
+  padding-top: 8px;
+}
+.art-panel input[hidden] {
+  display: none;
+}
+@media (max-width: 560px) {
+  dialog.art-panel {
+    padding: 14px;
+  }
+  dialog.art-panel[open] {
+    gap: 10px;
+  }
+  .art-list,
+  .art-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .art-panel p,
+  .art-panel button,
+  .art-panel label {
+    font-size: 12px;
+  }
+  .art-tabs button {
+    min-height: 30px;
+  }
+  .art-upload button {
+    flex: 1;
+    padding: 6px;
+  }
+  .art-message {
+    font-size: 12px;
+  }
+  .art-cell {
+    gap: 5px;
+  }
+  .art-panel [data-ui='close'] {
+    font-size: 22px;
+  }
+}

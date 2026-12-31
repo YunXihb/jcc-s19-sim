@@ -1,3 +1,4 @@
+// Modified by jcc-s19-sim: allow callers to reserve additional occupied tiles.
 //! Placement at the planning boundary. Explicit instrument choices take
 //! precedence over automatic placement whenever their tiles are still free.
 use crate::{
@@ -15,12 +16,17 @@ pub(crate) struct Placement {
 pub(crate) fn quantity(n: usize) -> usize {
     usize::from(n >= 3) + usize::from(n >= 5)
 }
-pub(crate) fn placement(board: &[Piece], gear: &[Vec<Gear>], pins: [Option<i32>; 2]) -> Placement {
+pub(crate) fn placement(
+    board: &[Piece],
+    gear: &[Vec<Gear>],
+    pins: [Option<i32>; 2],
+    reserved: u32,
+) -> Placement {
     let slots = quantity(grouped(board, gear, Model::Calibrated)[15]);
     if slots == 0 {
         return Placement::default();
     }
-    let occupied = board.iter().fold(0u32, |m, p| m | (1 << p.2));
+    let occupied = board.iter().fold(reserved, |m, p| m | (1 << p.2));
     let mut fixed = [None; 2];
     for i in 0..slots {
         fixed[i] = pins[i].filter(|&tile| occupied & (1 << tile) == 0);
@@ -85,7 +91,7 @@ pub fn instruments(board: &[Piece]) -> InstrumentCoverage {
     instruments_with_gear(board, &[])
 }
 pub fn instruments_with_gear(board: &[Piece], gear: &[Vec<Gear>]) -> InstrumentCoverage {
-    placement(board, gear, [None; 2]).cover
+    placement(board, gear, [None; 2], 0).cover
 }
 pub fn all_tiers(board: &[Piece], cover: InstrumentCoverage) -> bool {
     let mut tiers = 0u8;

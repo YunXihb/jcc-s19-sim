@@ -2,8 +2,8 @@ use crate::board::{Side, Tile, HALF};
 use crate::catalog::{Reference, CATALOG};
 use s19sim::{
     combat::{
-        Augment, AugmentHistory, Battle, Gear, GearEvent, InstrumentCoverage, Model,
-        OpeningChoices, Selection, StudyInputs,
+        Augment, AugmentHistory, Band, Battle, Gear, GearEvent, InstrumentCoverage, Model,
+        OpeningChoices, StatuePanel, StudyInputs,
     },
     profile::{KennenBlock, Ruleset, Tuning},
     rng::Random,
@@ -12,6 +12,20 @@ use s19sim::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+
+#[path = "choices.rs"]
+pub(crate) mod choices;
+#[path = "economy.rs"]
+pub(crate) mod economy;
+#[path = "history.rs"]
+pub(crate) mod history;
+
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
+}
+fn is_zero_u16(v: &u16) -> bool {
+    *v == 0
+}
 
 pub const MODEL: Model = Model::Calibrated;
 fn default_star() -> usize {
@@ -44,6 +58,8 @@ pub struct Request {
     pub through_width_permille: u16,
     #[serde(default, skip_serializing_if = "KennenBlock::is_standard")]
     pub kennen_block: KennenBlock,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collab: Option<u8>,
     pub board: Vec<Placement>,
     pub opponent: Vec<Placement>,
     #[serde(default)]
@@ -66,6 +82,12 @@ pub struct Placement {
     pub items: Vec<Reference>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub timed_items: Vec<crate::timed::TimedItem>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub four_cost_bonus: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub running_wild: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<UnitHistoryInput>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -81,12 +103,348 @@ pub struct Options {
     pub first_bias: Option<Reference>,
     pub second_bias: Option<Reference>,
     pub big_solo: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gold: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guest_band: Option<Band>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mix: Option<[u8; 4]>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub band_rarities: Vec<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub history: Option<SideHistoryInput>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Track {
     A,
     B,
 }
+
+/// Scope of a pre-battle condition defined in ADR-004.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConditionScope {
+    Request,
+    Side,
+    Unit,
+}
+
+/// Semantics when an optional pre-battle field is omitted vs explicitly zero.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MissingPolicy {
+    OptionalDefault,
+    RejectWhenRequired,
+    ExplicitZeroDiffers,
+}
+
+/// Compile-time metadata row for every public ADR-004 opening condition.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct InputContractField {
+    pub path: &'static str,
+    pub scope: ConditionScope,
+    pub task: &'static str,
+    pub missing: MissingPolicy,
+    pub range: &'static str,
+    pub prerequisite: &'static str,
+}
+
+/// Typed side-level history contract wired into `Options.history` (IN-02).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SideHistoryInput {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pvp_rounds: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interest: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lost_health: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub executions: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gifts: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bling: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idol_takedowns: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shared_trait: Option<Reference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lightning_kills: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fan_stars: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub heat: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roll_health: Option<u16>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub solo_leveling: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra_spots: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub statue_panel: Option<StatuePanel>,
+}
+
+/// Typed per-unit consumable boosts contract wired into `Placement.history.boosts` (IN-02).
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(default, deny_unknown_fields)]
+pub struct UnitBoostsInput {
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub armor_mr: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub attack_speed: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub regen: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub ap: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub ad: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub health: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub health_pct: u16,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub contract: bool,
+}
+impl UnitBoostsInput {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Typed per-unit pre-battle counter contract wired into `Placement.history` (IN-02).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+pub struct UnitHistoryInput {
+    #[serde(skip_serializing_if = "is_zero_u8")]
+    pub fights: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hats: Option<u16>,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub cap_takedowns: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub blade_takedowns: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub heart_intervals: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub cooking_grants: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub ribbon_kills: u16,
+    #[serde(skip_serializing_if = "is_zero_u16")]
+    pub sword_takedowns: u16,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spent_beats: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fame: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quest_gold: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boosts: Option<UnitBoostsInput>,
+}
+impl UnitHistoryInput {
+    pub fn is_empty(&self) -> bool {
+        self.fights == 0
+            && self.hats.is_none()
+            && self.cap_takedowns == 0
+            && self.blade_takedowns == 0
+            && self.heart_intervals == 0
+            && self.cooking_grants == 0
+            && self.ribbon_kills == 0
+            && self.sword_takedowns == 0
+            && self.spent_beats.is_none()
+            && self.fame.is_none()
+            && self.quest_gold.is_none()
+            && self.boosts.as_ref().is_none_or(UnitBoostsInput::is_empty)
+    }
+}
+
+/// Complete ADR-004 opening condition registry covering IN-02, IN-03 and IN-04.
+pub const OPENING_CONDITION_CONTRACT: &[InputContractField] = &[
+    InputContractField {
+        path: "collab",
+        scope: ConditionScope::Request,
+        task: "IN-04",
+        missing: MissingPolicy::ExplicitZeroDiffers,
+        range: "0..=39",
+        prerequisite: "both sides share lobby collaboration",
+    },
+    InputContractField {
+        path: "options.gold",
+        scope: ConditionScope::Side,
+        task: "IN-03",
+        missing: MissingPolicy::ExplicitZeroDiffers,
+        range: "0..=1000 (combat cap 30)",
+        prerequisite: "Gambler's Blade holder uses capped gold",
+    },
+    InputContractField {
+        path: "options.guest_band",
+        scope: ConditionScope::Side,
+        task: "IN-04",
+        missing: MissingPolicy::OptionalDefault,
+        range: "ionic_spark|pentakill|heartsteel|true_damage|kda",
+        prerequisite: "exactly one Sona on side",
+    },
+    InputContractField {
+        path: "options.mix",
+        scope: ConditionScope::Side,
+        task: "IN-04",
+        missing: MissingPolicy::ExplicitZeroDiffers,
+        range: "[0..=10; 4], sum <= 10/16/18",
+        prerequisite: "at least two distinct Illbeats members",
+    },
+    InputContractField {
+        path: "options.band_rarities",
+        scope: ConditionScope::Side,
+        task: "IN-04",
+        missing: MissingPolicy::OptionalDefault,
+        range: "distinct 1..=5",
+        prerequisite: "Malzahar Composer shop rarities",
+    },
+    InputContractField {
+        path: "options.history.pvp_rounds",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "u8",
+        prerequisite: "early_learnings",
+    },
+    InputContractField {
+        path: "options.history.interest",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "0..=1000",
+        prerequisite: "investment_strategy|investment_strategy_ii",
+    },
+    InputContractField {
+        path: "options.history.lost_health",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "0..=1000",
+        prerequisite: "comeback_story",
+    },
+    InputContractField {
+        path: "options.history.executions",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "0..=1000",
+        prerequisite: "gathering_storm",
+    },
+    InputContractField {
+        path: "options.history.gifts",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "u16",
+        prerequisite: "forever_burning_brighter",
+    },
+    InputContractField {
+        path: "options.history.bling",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "u16",
+        prerequisite: "pain_into_passion on A side",
+    },
+    InputContractField {
+        path: "options.history.idol_takedowns",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "0..=2000",
+        prerequisite: "deathbringer",
+    },
+    InputContractField {
+        path: "options.history.shared_trait",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::RejectWhenRequired,
+        range: "regular trait group 0..27",
+        prerequisite: "we_stick_together",
+    },
+    InputContractField {
+        path: "options.history.lightning_kills",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "0..=1000",
+        prerequisite: "hes_electric",
+    },
+    InputContractField {
+        path: "options.history.fan_stars",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::ExplicitZeroDiffers,
+        range: "0..=94",
+        prerequisite: "Seraphine deployed",
+    },
+    InputContractField {
+        path: "options.history.heat",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "0..=10000",
+        prerequisite: "Kobuko deployed",
+    },
+    InputContractField {
+        path: "options.history.roll_health",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "160|250|410",
+        prerequisite: "calibrated",
+    },
+    InputContractField {
+        path: "options.history.solo_leveling",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "bool",
+        prerequisite: "single non-Baron unit",
+    },
+    InputContractField {
+        path: "options.history.extra_spots",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "0..=2 distinct occupied tiles",
+        prerequisite: "stakeholder_management|stakeholder_management_plus",
+    },
+    InputContractField {
+        path: "options.history.statue_panel",
+        scope: ConditionScope::Side,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "hp 1..=500000, def 0..=1000",
+        prerequisite: "immortalized_in_theater",
+    },
+    InputContractField {
+        path: "unit.four_cost_bonus",
+        scope: ConditionScope::Unit,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "bool (max 1 per side)",
+        prerequisite: "fourcing + cost-4 unit",
+    },
+    InputContractField {
+        path: "unit.running_wild",
+        scope: ConditionScope::Unit,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "bool (max 2 per side)",
+        prerequisite: "running_wild + equipped K/DA unit",
+    },
+    InputContractField {
+        path: "unit.history",
+        scope: ConditionScope::Unit,
+        task: "IN-02",
+        missing: MissingPolicy::OptionalDefault,
+        range: "per-instance prior counters",
+        prerequisite: "unit/augment/item specific",
+    },
+];
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Member {
@@ -122,6 +480,11 @@ pub(crate) struct CanonicalOptions {
     first_bias: Option<usize>,
     second_bias: Option<usize>,
     big_solo: bool,
+    effective_gold: u8,
+    guest_band: Option<u8>,
+    effective_mix: [u8; 4],
+    effective_band_rarities: usize,
+    history: history::CanonicalHistory,
 }
 
 pub(crate) struct Team {
@@ -129,6 +492,12 @@ pub(crate) struct Team {
     pub gear: Vec<Vec<Gear>>,
     gear_events: Vec<GearEvent>,
     pub choices: OpeningChoices,
+    pub resolved_choices: choices::ResolvedChoices,
+    pub economy: economy::SideEconomy,
+    pub history: Option<AugmentHistory>,
+    pub has_user_history: bool,
+    pub unit_histories: Vec<history::CanonicalUnitHistory>,
+    pub any_cappa_hats_omitted: bool,
     pub instruments: InstrumentCoverage,
     pub instrument_cells: Vec<i32>,
     pub canonical_options: CanonicalOptions,
@@ -171,6 +540,7 @@ impl Team {
         side: Side,
         placements: &[Placement],
         opts: &Options,
+        collab: Option<u8>,
         base: usize,
         star: usize,
     ) -> Result<Self, String> {
@@ -261,7 +631,28 @@ impl Team {
             pieces.push(Piece(h.key, rank, at.local(), vec![]));
             gear.push(loadout);
         }
-        let traits = CATALOG
+        if opts.auto_instruments && !opts.instruments.is_empty() {
+            return Err("不能同时指定乐器位置和自动放置".into());
+        }
+        let resolved_choices = choices::build(&pieces, &gear, opts, collab, &mut cells)?;
+        let instrument_cells = if opts.auto_instruments {
+            let reserved = resolved_choices
+                .copies
+                .iter()
+                .chain(resolved_choices.idol.iter())
+                .fold(0u32, |mask, &cell| mask | (1u32 << cell));
+            s19sim::season::suggested_instruments_avoiding(&pieces, &gear, reserved)
+        } else {
+            tiles(&opts.instruments)?
+        };
+        let instruments = InstrumentCoverage::with_gear(&pieces, &instrument_cells, &gear)?;
+        for &cell in &instrument_cells {
+            if !cells.insert(cell) {
+                return Err("棋子、乐器、雕像或分身位置重叠".into());
+            }
+        }
+        choices::apply_preview_membership(&mut groups, &pieces, &resolved_choices);
+        let traits: Vec<TraitCount> = CATALOG
             .traits
             .iter()
             .filter_map(|t| {
@@ -289,64 +680,35 @@ impl Team {
                 })
             })
             .collect();
-        if opts.auto_instruments && !opts.instruments.is_empty() {
-            return Err("不能同时指定乐器位置和自动放置".into());
-        }
-        let instrument_cells = if opts.auto_instruments {
-            s19sim::season::suggested_instruments(&pieces, &gear)
-        } else {
-            tiles(&opts.instruments)?
-        };
-        let instruments = InstrumentCoverage::with_gear(&pieces, &instrument_cells, &gear)?;
-        let copies = tiles(&opts.copies)?;
-        let opt_cell = |label: &Option<String>| {
-            label
-                .as_ref()
-                .map(|s| Tile::parse(s).map(Tile::local))
-                .transpose()
-        };
-        let idol = opt_cell(&opts.idol)?;
-        for &cell in instrument_cells
+        let economy = economy::SideEconomy::build(opts.gold, pieces.len(), &gear)?;
+        let choices = resolved_choices.opening;
+        let illbeats_count = traits
             .iter()
-            .chain(copies.iter())
-            .chain(idol.iter())
-        {
-            if !cells.insert(cell) {
-                return Err("棋子、乐器、雕像或分身位置重叠".into());
-            }
-        }
-        let bias = |r: &Option<Reference>| {
-            r.as_ref()
-                .map(|s| CATALOG.hero(s).map(|h| h.key))
-                .transpose()
-        };
-        let spotlight = opt_cell(&opts.spotlight)?;
-        let true_side = opts.true_side.as_ref().map(|s| matches!(s, Track::B));
-        let first_bias = bias(&opts.first_bias)?;
-        let second_bias = bias(&opts.second_bias)?;
-        let choices = Selection {
-            first: first_bias,
-            second: second_bias,
-            big_solo: opts.big_solo,
-            ..Default::default()
-        }
-        .checked_with_gear(&pieces, &gear, MODEL)?
-        .modifiers(&pieces, &gear, MODEL, opts.level, spotlight)?
-        .with_true_side(&pieces, &gear, MODEL, true_side)?
-        .with_idol(&pieces, &gear, MODEL, idol)?
-        .with_copies(&pieces, &copies, MODEL)?;
-        let mut sorted_copies = copies;
-        sorted_copies.sort_unstable();
+            .find(|t| t.id == choices::ILLBEATS_TRAIT_ID)
+            .map_or(0, |t| t.count);
         let canonical_options = CanonicalOptions {
             level: opts.level,
-            idol,
-            copies: sorted_copies,
-            spotlight,
-            true_side,
-            first_bias,
-            second_bias,
+            idol: resolved_choices.idol,
+            copies: resolved_choices.copies.clone(),
+            spotlight: resolved_choices.spotlight,
+            true_side: resolved_choices.true_side,
+            first_bias: resolved_choices.first_bias,
+            second_bias: resolved_choices.second_bias,
             big_solo: opts.big_solo,
+            effective_gold: if economy.has_gambler {
+                economy.capped_gold
+            } else {
+                0
+            },
+            guest_band: resolved_choices.guest_band_group(),
+            effective_mix: resolved_choices.effective_mix(illbeats_count),
+            effective_band_rarities: resolved_choices.effective_band_rarities(),
+            history: history::CanonicalHistory::default(),
         };
+        let unit_histories = placements
+            .iter()
+            .map(history::CanonicalUnitHistory::from_placement)
+            .collect();
 
         Ok(Self {
             pieces,
@@ -354,6 +716,12 @@ impl Team {
             gear_events,
             members,
             choices,
+            resolved_choices,
+            economy,
+            history: None,
+            has_user_history: false,
+            unit_histories,
+            any_cappa_hats_omitted: false,
             traits,
             instruments,
             instrument_cells,
@@ -380,20 +748,29 @@ impl Request {
         if !(250..=3000).contains(&self.through_width_permille) {
             return Err("through_width_permille 的实验范围为 250 至 3000".into());
         }
+        choices::validate_collab(self.collab)?;
         validate_round(&self.round)
     }
     fn team(&self, side: Side) -> Result<Team, String> {
-        let (label, units, options, base, tags) = match side {
-            Side::Board => ("board", &self.board, &self.board_options, 0, &self.augments),
+        let (label, opts_path, units, options, base, tags) = match side {
+            Side::Board => (
+                "board",
+                "board_options",
+                &self.board,
+                &self.board_options,
+                0,
+                &self.augments,
+            ),
             Side::Opponent => (
                 "opponent",
+                "opponent_options",
                 &self.opponent,
                 &self.opponent_options,
                 self.board.len(),
                 &self.opponent_augments,
             ),
         };
-        let t = Team::new(side, units, options, base, self.star)
+        let mut t = Team::new(side, units, options, self.collab, base, self.star)
             .map_err(|e| format!("{label} – {e}"))?;
         if tags.len() > 3 || tags.iter().collect::<BTreeSet<_>>().len() != tags.len() {
             return Err(format!("{label} 的强化不可重复且至多三个"));
@@ -413,9 +790,30 @@ impl Request {
             MODEL,
             t.choices.has_idol(),
         )
-        .and_then(|()| {
-            AugmentHistory::default().check(&t.pieces, &validation_gear, tags, t.choices, MODEL)
-        })
+        .map_err(|e| format!("{label} – {e}"))?;
+        let built = history::build(
+            opts_path,
+            units,
+            &t.pieces,
+            &validation_gear,
+            tags,
+            t.choices,
+            matches!(options.true_side, Some(Track::B)),
+            options.history.as_ref(),
+        )
+        .map_err(|e| format!("{label} – {e}"))?;
+        t.has_user_history = built.raw.is_some();
+        t.history = built.raw;
+        t.canonical_options.history = built.canonical;
+        t.any_cappa_hats_omitted = built.any_cappa_hats_omitted;
+        choices::apply_mix_to_history(
+            &mut t.history,
+            options.mix,
+            &t.pieces,
+            &validation_gear,
+            tags,
+            t.choices,
+        )
         .map_err(|e| format!("{label} – {e}"))?;
         Ok(t)
     }
@@ -480,10 +878,14 @@ impl Prepared {
             gear: [&self.teams[0].gear, &self.teams[1].gear],
             instruments: self.teams.each_ref().map(|t| t.instruments),
             choices: self.teams.each_ref().map(|t| t.choices),
+            history: self.teams.each_ref().map(|t| t.history.as_ref()),
+            gambler_gold: [
+                &self.teams[0].economy.per_unit,
+                &self.teams[1].economy.per_unit,
+            ],
             tuning: self.tuning,
             gear_events: &self.gear_events,
             augments: [&self.request.augments, &self.request.opponent_augments],
-            ..Default::default()
         }
     }
     // Key the item stream by the roster. A move can also move auto-placed
@@ -494,7 +896,8 @@ impl Prepared {
             .pieces
             .iter()
             .zip(&team.gear)
-            .map(|(p, g)| (p.0, p.1, g.clone()))
+            .zip(&team.unit_histories)
+            .map(|((p, g), uh)| (p.0, p.1, g.clone(), uh.clone()))
             .collect();
         units.sort_unstable();
         let mut augs = if side == 0 {
@@ -556,10 +959,104 @@ impl Prepared {
             gear: [&expanded[0], &expanded[1]],
             instruments: self.teams.each_ref().map(|t| t.instruments),
             choices: self.teams.each_ref().map(|t| t.choices),
+            history: self.teams.each_ref().map(|t| t.history.as_ref()),
+            gambler_gold: [
+                &self.teams[0].economy.per_unit,
+                &self.teams[1].economy.per_unit,
+            ],
             tuning: self.tuning,
             gear_events: &self.gear_events,
             augments: [&self.request.augments, &self.request.opponent_augments],
-            ..Default::default()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn opening_condition_contract_has_unique_paths_and_covers_all_gaps() {
+        let paths: BTreeSet<_> = OPENING_CONDITION_CONTRACT.iter().map(|f| f.path).collect();
+        assert_eq!(paths.len(), OPENING_CONDITION_CONTRACT.len());
+        for required in [
+            "collab",
+            "options.gold",
+            "options.guest_band",
+            "options.mix",
+            "options.history.pvp_rounds",
+            "options.history.interest",
+            "options.history.lost_health",
+            "options.history.executions",
+            "options.history.gifts",
+            "options.history.bling",
+            "options.history.idol_takedowns",
+            "options.history.shared_trait",
+            "unit.four_cost_bonus",
+            "unit.running_wild",
+            "unit.history",
+        ] {
+            assert!(
+                paths.contains(required),
+                "missing contract entry {required}"
+            );
+        }
+        let strict_required = OPENING_CONDITION_CONTRACT
+            .iter()
+            .filter(|f| f.missing == MissingPolicy::RejectWhenRequired)
+            .count();
+        assert_eq!(strict_required, 8);
+    }
+
+    #[test]
+    fn contract_structs_distinguish_omitted_from_explicit_zero_and_deny_unknowns() {
+        let empty: SideHistoryInput = serde_json::from_str("{}").unwrap();
+        let zero: SideHistoryInput =
+            serde_json::from_str(r#"{"interest":0,"fan_stars":0}"#).unwrap();
+        assert_eq!(empty.interest, None);
+        assert_eq!(zero.interest, Some(0));
+        assert_eq!(zero.fan_stars, Some(0));
+        assert!(serde_json::from_str::<SideHistoryInput>(r#"{"unknown":1}"#).is_err());
+
+        let unit_empty: UnitHistoryInput = serde_json::from_str("{}").unwrap();
+        let unit_zero: UnitHistoryInput =
+            serde_json::from_str(r#"{"hats":0,"spent_beats":0}"#).unwrap();
+        assert_eq!(unit_empty.hats, None);
+        assert_eq!(unit_zero.hats, Some(0));
+        assert_eq!(unit_zero.spent_beats, Some(0));
+        assert!(serde_json::from_str::<UnitHistoryInput>(r#"{"colors":["red"]}"#).is_err());
+    }
+
+    #[test]
+    fn unknown_fields_are_rejected_and_legacy_examples_remain_valid() {
+        let base: serde_json::Value =
+            serde_json::from_str(include_str!("../examples/duel.json")).unwrap();
+        for patch in [
+            json!({"unknown_top": 1}),
+            json!({"board_options": {"unknown_opt": 1}}),
+            json!({"opponent_options": {"unknown_opt": 1}}),
+            json!({"board": [{"hero": "亚索", "at": "A4", "unknown_unit": true}]}),
+        ] {
+            let mut body = base.clone();
+            for (k, v) in patch.as_object().unwrap() {
+                body[k] = v.clone();
+            }
+            assert!(
+                serde_json::from_value::<Request>(body).is_err(),
+                "unknown field must be rejected: {patch}"
+            );
+        }
+        for sample in [
+            include_str!("../examples/duel.json"),
+            include_str!("../examples/line.json"),
+            include_str!("../examples/2v2.json"),
+            include_str!("../examples/8v8.json"),
+            include_str!("../examples/8v8-bare.json"),
+            include_str!("../examples/8v8-jhin.json"),
+        ] {
+            let r: Request = serde_json::from_str(sample).unwrap();
+            r.prepare().unwrap();
+        }
     }
 }

@@ -70,7 +70,7 @@ function referencePanel() {
 actions.peakReading = (v) => {
   const peak = peakReadings().find((p) => p.actor === +v);
   if (!peak) return;
-  player.focus = peak.actor;
+  actions.focusActor(peak.actor);
   seek(peak.tick);
 };
 function drawLinked() {
