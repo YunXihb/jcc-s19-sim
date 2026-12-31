@@ -524,3 +524,102 @@ fn t4_country_alistar_requires_strictly_over_450_bonus_hp() {
         "451 bonus HP MUST trigger Country (+15% durability)"
     );
 }
+
+// The 19.2e notice lists simultaneous hits for these three champions.
+// This is a model regression, not evidence that the live game is correct.
+#[test]
+fn duplicate_casters_keep_separate_same_tick_contacts() {
+    for (key, expected) in [(25, 300), (22, 440), (34, 265)] {
+        let left = [Piece(key, 1, 0, vec![]), Piece(key, 1, 1, vec![])];
+        let right = [Piece(6, 1, 0, vec![])];
+        let battle = Battle {
+            left: &left,
+            right: &right,
+            perks: [&[], &[]],
+            stage: 3,
+            scale: 100,
+            loss: 6,
+        };
+        let mut f = Fight::new(
+            &battle,
+            &mut Random::seed(&[7]),
+            Model::Calibrated,
+            StudyInputs {
+                tuning: Tuning {
+                    ruleset: Ruleset::Jcc,
+                    ..Tuning::default()
+                },
+                ..Default::default()
+            },
+            Some(Ledger::default()),
+        );
+        for u in &mut f.units[..2] {
+            u.power = 100;
+            u.amp = 100;
+            u.crit = 0;
+            u.encore = 0;
+        }
+        let v = &mut f.units[2];
+        v.hp = 10_000;
+        v.max = 10_000;
+        v.resist = 0;
+        v.shield = 0;
+        f.trigger = Trigger::Cast;
+        f.cast(0, 2, &[2]);
+        f.cast(1, 2, &[2]);
+        let ticks: Vec<_> = f
+            .pending
+            .iter()
+            .enumerate()
+            .filter_map(|(tick, row)| (!row.is_empty()).then_some(tick))
+            .collect();
+        assert_eq!(ticks.len(), 1, "key {key}");
+        f.now = ticks[0] as i32;
+        let hits = std::mem::take(&mut f.pending[ticks[0]]);
+        f.settle(hits);
+        let contacts = &f.ledger.as_ref().unwrap().contacts;
+        let mut settled: Vec<_> = contacts
+            .iter()
+            .map(|c| (c.source, c.target, c.displayed))
+            .collect();
+        settled.sort_unstable();
+        assert_eq!(
+            settled,
+            vec![(0, 2, expected), (1, 2, expected)],
+            "key {key}"
+        );
+        assert_eq!(f.units[2].hp, 10_000 - 2 * expected);
+    }
+}
+
+#[test]
+fn ezreal_splash_keeps_primary_and_adjacent_packets() {
+    let mut f = fight(18, 1, vec![], Ruleset::Jcc);
+    f.ledger = Some(Ledger::default());
+    f.units[0].power = 100;
+    f.units[0].bonus = 0;
+    f.units[0].amp = 100;
+    f.units[0].crit = 0;
+    f.units[0].encore = 0;
+    for v in &mut f.units[2..] {
+        v.hp = 10_000;
+        v.max = 10_000;
+        v.armor = 0;
+        v.shield = 0;
+    }
+    assert_eq!(f.dist(2, 3), 1);
+    f.trigger = Trigger::Cast;
+    f.cast(0, 2, &[2, 3]);
+    f.now = 4;
+    let hits = std::mem::take(&mut f.pending[4]);
+    f.settle(hits);
+    let mut contacts: Vec<_> = f
+        .ledger
+        .unwrap()
+        .contacts
+        .iter()
+        .map(|c| (c.source, c.target, c.displayed))
+        .collect();
+    contacts.sort_unstable();
+    assert_eq!(contacts, vec![(0, 2, 253), (0, 3, 83)]);
+}
