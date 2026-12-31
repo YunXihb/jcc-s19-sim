@@ -142,10 +142,14 @@ function loadReplay(request, label, auto = false, context = null, cursor = null,
     const cell = tiles[state.cell];
     const unit = cursor?.unit;
     const sameActor = unit && report.opening[unit.side].filter((m) => m.id === unit.id);
+    // Layout proposals change only coordinates: actor IDs follow the instances.
+    // Independent A/B edits do not provide the same identity guarantee.
+    const byActor = sameActor?.find((m) => m.actor === unit.actor);
     const focus =
       (
+        (context?.layout ? byActor : null) ??
         sameActor?.find((m) => m.at === unit.at) ??
-        sameActor?.find((m) => m.actor === unit.actor) ??
+        byActor ??
         sameActor?.[0] ??
         report.opening[cell.side].find((m) => m.at === cell.at)
       )?.actor ?? 0;
