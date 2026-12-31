@@ -5,10 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>AlphaJCC · 战斗推演工作台</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2036%2036%22%3E%3Cpath%20fill%3D%22%230c6c5d%22%20d%3D%22M18%201%2033%209.5v17L18%2035%203%2026.5v-17z%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22m9%2024%208.6-16h1.2l8.5%2016h-4.9L18%2015.1%2013.6%2024z%22%2F%3E%3Cpath%20fill%3D%22%23efba72%22%20d%3D%22m18%2020%203.1%205.6h-6.2z%22%2F%3E%3C%2Fsvg%3E">
   <style>/*__THEME__*/</style>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <clipPath id="portrait-clip"><path d="M0 -39 34 -19.5V19.5L0 39 -34 19.5V-19.5Z"/></clipPath>
+    </defs>
+  </svg>
   <header class="mast">
     <div class="shell header">
       <button class="brand" data-act="nav" data-value="edit" aria-label="AlphaJCC 首页">
@@ -29,6 +34,9 @@
   <dialog id="modal" aria-labelledby="dialog-title"></dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <input id="json-file" hidden type="file" accept=".json,application/json">
-  <script type="module">/*__MODULES__*/</script>
+  <script type="module">
+    const bundledPortraits=/*__PORTRAITS__*/;
+    /*__MODULES__*/
+  </script>
 </body>
 </html>

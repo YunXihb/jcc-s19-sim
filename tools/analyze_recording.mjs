@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 import { Vision } from '../web/vision.mjs';
 
 const usage =
-  'node tools/analyze_recording.mjs VIDEO [--start 0] [--seconds 180] [--fps 3] [--width 1440] [--frames]';
+  'node tools/analyze_recording.mjs VIDEO [--start 0] [--seconds 180] [--fps 3] [--width 1440] [--frames | --trajectories]\n' +
+  '--trajectories 导出逐回合轨迹和血量百分比。默认每秒 2 帧，最多读取 1 小时，支持每秒 1 到 4 帧。';
 async function main() {
   const { positionals, values: args } = parseArgs({
     allowPositionals: true,
@@ -18,6 +19,7 @@ async function main() {
       fps: { type: 'string' },
       width: { type: 'string' },
       frames: { type: 'boolean' },
+      trajectories: { type: 'boolean' },
       help: { type: 'boolean' },
     },
   });
@@ -25,13 +27,14 @@ async function main() {
     console.log(usage);
     return;
   }
-  if (positionals.length !== 1) throw Error(usage);
+  if (positionals.length !== 1 || (args.trajectories && args.frames)) throw Error(usage);
   const path = realpathSync(positionals[0]);
   if (!statSync(path).isFile()) throw Error('需要本地文件');
   const start = Number(args.start ?? 0),
-    fps = Number(args.fps ?? 3),
-    seconds = Number(args.seconds ?? 180),
+    fps = Number(args.fps ?? (args.trajectories ? 2 : 3)),
+    seconds = Number(args.seconds ?? (args.trajectories ? 3600 : 180)),
     width = Number(args.width ?? 1440);
+  if (args.trajectories && !(fps >= 1 && fps <= 4)) throw Error('轨迹采样率只支持每秒 1 到 4 次');
   if (
     !Number.isFinite(start) ||
     start < 0 ||
@@ -43,6 +46,10 @@ async function main() {
   )
     throw Error('请检查起点、时长 (0–3600 秒)、采样率 (1–12) 和宽度 (480–2560)');
   const source = ['-v', 'error', '-protocol_whitelist', 'file,pipe'];
+  // Keep decoded preroll so the FPS filter has the last frame at or before
+  // the requested time. Accurate -ss alone discards it and returns the next
+  // frame, shifting both detected boundaries early by up to a source frame.
+  const seek = (seconds) => ['-ss', String(seconds), ...(args.trajectories ? ['-noaccurate_seek'] : [])];
   const probe = JSON.parse(
     execFileSync(
       'ffprobe',
@@ -59,8 +66,7 @@ async function main() {
     [
       ...source,
       '-nostdin',
-      '-ss',
-      String(start),
+      ...seek(start),
       '-noautorotate',
       '-i',
       path,
@@ -96,21 +102,20 @@ async function main() {
       filled += n;
       if (filled === data.length) {
         const time = Math.round(1000 * (start + frames.length / fps));
-        frames.push(Vision.analyze({ width, height, data }, time));
+        frames.push(Vision.analyze({ width, height, data }, time, { labels: !!args.trajectories }));
         filled = 0;
       }
     }
   }
   if ((await done) || filled || !frames.length) throw Error('没有读到完整视频帧，请检查起点和 FFmpeg');
   const rounds = Vision.rounds(frames);
-  const extra_samples = await Vision.refineScores(frames, rounds, (time) => {
+  const read = (time, hints = []) => {
     const rgba = execFileSync(
       'ffmpeg',
       [
         ...source,
         '-nostdin',
-        '-ss',
-        String(time / 1000),
+        ...seek(time / 1000),
         '-noautorotate',
         '-i',
         path,
@@ -122,7 +127,9 @@ async function main() {
         '-frames:v',
         '1',
         '-vf',
-        `scale=${width}:${height}:flags=fast_bilinear`,
+        // A single output at the origin with a millisecond time base.
+        (args.trajectories ? 'fps=1000:start_time=0:round=up,' : '') +
+          `scale=${width}:${height}:flags=fast_bilinear`,
         '-f',
         'rawvideo',
         '-pix_fmt',
@@ -132,8 +139,18 @@ async function main() {
       { maxBuffer: width * height * 4 + 8192 }
     );
     if (!rgba.length) return null;
-    return Vision.analyze({ width, height, data: rgba }, time);
-  });
+    const pixels = { width, height, data: rgba };
+    const frame = Vision.analyze(pixels, time, { labels: !!args.trajectories });
+    if (hints.length) frame.fills = hints.map((hint) => Vision.trackedFill(pixels, hint));
+    return frame;
+  };
+  const extra_samples = await Vision.refineScores(frames, rounds, read);
+  if (args.trajectories) {
+    const { extractRecording } = await import('./round_extraction.mjs');
+    const recording = await extractRecording(frames, rounds, fps, read);
+    console.log(JSON.stringify(recording));
+    return;
+  }
   const result = {
     schema: 'jcc-vision/1',
     file: basename(path),

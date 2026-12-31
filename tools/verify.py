@@ -47,8 +47,12 @@ def source_files(root):
                 continue
             if parts[:2] in (("docs", "任务看板.md"), ("docs", "evidence")):
                 continue
-            if path.suffix in {".py", ".rs", ".json", ".md", ".csv", ".toml", ".data",
-                               ".js", ".html", ".css", ".mjs", ".sh"} or path.name == "LICENSE":
+            if (
+                path.suffix in {".py", ".rs", ".json", ".md", ".csv", ".toml", ".data",
+                                ".js", ".html", ".css", ".mjs", ".sh"}
+                or path.name == "LICENSE"
+                or (parts[:2] == ("web", "portraits") and path.suffix == ".png")
+            ):
                 paths.append(path)
     for path in paths:
         if path.is_symlink() or not path.is_file() or root not in path.resolve().parents:
