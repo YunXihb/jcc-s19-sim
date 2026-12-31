@@ -292,12 +292,6 @@ impl Team {
         if opts.auto_instruments && !opts.instruments.is_empty() {
             return Err("不能同时指定乐器位置和自动放置".into());
         }
-        let instrument_cells = if opts.auto_instruments {
-            s19sim::season::suggested_instruments(&pieces, &gear)
-        } else {
-            tiles(&opts.instruments)?
-        };
-        let instruments = InstrumentCoverage::with_gear(&pieces, &instrument_cells, &gear)?;
         let copies = tiles(&opts.copies)?;
         let opt_cell = |label: &Option<String>| {
             label
@@ -306,11 +300,20 @@ impl Team {
                 .transpose()
         };
         let idol = opt_cell(&opts.idol)?;
-        for &cell in instrument_cells
-            .iter()
-            .chain(copies.iter())
-            .chain(idol.iter())
-        {
+        let mut reserved = 0u32;
+        for &cell in copies.iter().chain(idol.iter()) {
+            if !cells.insert(cell) {
+                return Err("棋子、乐器、雕像或分身位置重叠".into());
+            }
+            reserved |= 1u32 << cell;
+        }
+        let instrument_cells = if opts.auto_instruments {
+            s19sim::season::suggested_instruments_avoiding(&pieces, &gear, reserved)
+        } else {
+            tiles(&opts.instruments)?
+        };
+        let instruments = InstrumentCoverage::with_gear(&pieces, &instrument_cells, &gear)?;
+        for &cell in &instrument_cells {
             if !cells.insert(cell) {
                 return Err("棋子、乐器、雕像或分身位置重叠".into());
             }
