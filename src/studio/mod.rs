@@ -1,5 +1,6 @@
 //! Loopback-only transport. All client assets are compiled into the executable.
 mod api;
+mod art;
 mod augments;
 
 use serde_json::json;
@@ -18,13 +19,19 @@ fn page() -> String {
             concat!(
                 include_str!("../../web/theme.css"),
                 "\n",
-                include_str!("../../web/round-view.css")
+                include_str!("../../web/round-view.css"),
+                "\n",
+                include_str!("../../web/icon-picker.css")
             ),
         )
+        .replace("/*__PORTRAITS__*/", art::bundled_portraits_json())
         .replace(
             "/*__MODULES__*/",
             &[
                 include_str!("../../web/labels_zh.js"),
+                include_str!("../../web/icon-catalog.mjs"),
+                include_str!("../../web/icons.mjs"),
+                include_str!("../../web/icon-picker.mjs"),
                 include_str!("../../web/shared.js"),
                 include_str!("../../web/vision.mjs"),
                 include_str!("../../web/opening-labels.mjs"),
@@ -34,6 +41,7 @@ fn page() -> String {
                 include_str!("../../web/editor.js"),
                 include_str!("../../web/timed.js"),
                 include_str!("../../web/timeline.mjs"),
+                include_str!("../../web/replay.mjs"),
                 include_str!("../../web/playback.js"),
                 include_str!("../../web/linked.js"),
                 include_str!("../../web/media-drop.mjs"),
@@ -51,6 +59,52 @@ fn page() -> String {
             .join("\n"),
         )
 }
+
+// Keep the converter independent from the API bootstrap. The offline builder
+// in tools/build_grid_converter.mjs assembles the same inline resources.
+fn grid_page() -> String {
+    let catalog = &jcc_s19_sim::catalog::CATALOG;
+    let labels = json!({
+        "heroes": catalog.heroes.iter().map(|h| (h.id, &h.name)).collect::<Vec<_>>(),
+        "items": catalog.items.iter().map(|p| p.id).collect::<Vec<_>>()
+    });
+    include_str!("../../web/grid-converter.html")
+        .replace(
+            "/*__THEME__*/",
+            concat!(
+                include_str!("../../web/grid-converter.css"),
+                "\n",
+                include_str!("../../web/icon-picker.css")
+            ),
+        )
+        .replace(
+            "/*__CATALOG__*/",
+            &labels.to_string().replace('<', "\\u003c"),
+        )
+        .replace("/*__PORTRAITS__*/", art::bundled_portraits_json())
+        .replace(
+            "/*__MODULES__*/",
+            &[
+                include_str!("../../web/icon-catalog.mjs"),
+                include_str!("../../web/icons.mjs"),
+                include_str!("../../web/icon-picker.mjs"),
+                include_str!("../../web/vision.mjs"),
+                include_str!("../../web/opening-labels.mjs"),
+                include_str!("../../web/round-example.mjs"),
+                include_str!("../../web/round-grid.mjs"),
+                include_str!("../../web/round-data.mjs"),
+                include_str!("../../web/grid-video.mjs"),
+                include_str!("../../web/grid-portraits.mjs"),
+                include_str!("../../web/grid-animation.mjs"),
+                include_str!("../../web/grid-gif.mjs"),
+                include_str!("../../web/grid-converter.js"),
+            ]
+            .join("\n"),
+        )
+}
+
+static GRID_PAGE: std::sync::LazyLock<Vec<u8>> =
+    std::sync::LazyLock::new(|| grid_page().into_bytes());
 
 struct Assets {
     port: u16,
@@ -82,11 +136,16 @@ fn handle(req: &mut Request, assets: &Assets) -> Reply {
     let url = req.url().split('?').next().unwrap_or_default();
     match (req.method(), url) {
         (Method::Get | Method::Head, "/") => return Reply(200, HTML, assets.page.clone()),
+        (Method::Get | Method::Head, "/grid" | "/grid.html") => {
+            return Reply(200, HTML, GRID_PAGE.clone())
+        }
         (Method::Get | Method::Head, "/api/v1/bootstrap") => {
             return Reply(200, JSON, assets.bootstrap.clone())
         }
         (Method::Get | Method::Head, "/favicon.ico") => return Reply(204, "image/x-icon", vec![]),
-        (_, "/" | "/api/v1/bootstrap") => return error(405, "此资源仅支持 GET"),
+        (_, "/" | "/grid" | "/grid.html" | "/api/v1/bootstrap") => {
+            return error(405, "此资源仅支持 GET")
+        }
         _ => {}
     }
     let Some(&command) = api::COMMANDS
