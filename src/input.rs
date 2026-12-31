@@ -634,8 +634,14 @@ impl Team {
         if opts.auto_instruments && !opts.instruments.is_empty() {
             return Err("不能同时指定乐器位置和自动放置".into());
         }
+        let resolved_choices = choices::build(&pieces, &gear, opts, collab, &mut cells)?;
         let instrument_cells = if opts.auto_instruments {
-            s19sim::season::suggested_instruments(&pieces, &gear)
+            let reserved = resolved_choices
+                .copies
+                .iter()
+                .chain(resolved_choices.idol.iter())
+                .fold(0u32, |mask, &cell| mask | (1u32 << cell));
+            s19sim::season::suggested_instruments_avoiding(&pieces, &gear, reserved)
         } else {
             tiles(&opts.instruments)?
         };
@@ -645,7 +651,6 @@ impl Team {
                 return Err("棋子、乐器、雕像或分身位置重叠".into());
             }
         }
-        let resolved_choices = choices::build(&pieces, &gear, opts, collab, &mut cells)?;
         choices::apply_preview_membership(&mut groups, &pieces, &resolved_choices);
         let traits: Vec<TraitCount> = CATALOG
             .traits
