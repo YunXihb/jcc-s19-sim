@@ -225,10 +225,12 @@ function showReport(
   const cell = tiles[state.cell];
   const unit = cursor?.unit;
   const sameActor = unit && report.opening[unit.side]?.filter((m) => m.id === unit.id);
-  // Prefer the exact matching unit; otherwise choose an equipped board starter with mana (PoroSight heuristic).
+  // Layout comparisons move the same instances. Independent drafts may reorder them.
+  const byActor = sameActor?.find((m) => m.actor === unit.actor);
   let focus = (
+    (context?.layout ? byActor : null) ??
     sameActor?.find((m) => m.at === unit.at) ??
-    sameActor?.find((m) => m.actor === unit.actor) ??
+    byActor ??
     sameActor?.[0] ??
     report.opening[cell?.side]?.find((m) => m.at === cell?.at)
   )?.actor;
